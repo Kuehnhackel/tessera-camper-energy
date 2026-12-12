@@ -1,0 +1,69 @@
+# The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
+# every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
+id: camper_energy
+version: 0.1.0
+# 0.26 for entity options with a device class and a tile that fills them from one device; 0.27 for ui::rotate (the arrows).
+api: "0.27"
+icon: solar-power
+maintainer: Kuehnhackel
+license: MIT
+stage: beta
+topics: [energy, travel]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 12
+
+tiles:
+  # The power of a camper right now, from sensors a person chooses: solar, shore power, the alternator (or a DC-DC
+  # charger, a generator), the battery with its charge, and what the camper uses. The consumers sit in the middle, every
+  # source around them, joined by a line with an arrow the way the power flows. Two more values of one's own fit in
+  # the corners. A small tile shows the same as a list.
+  - id: flow
+    name: tile_name
+    icon: solar-power
+    sizes: { min: 1x1, max: 9x9 }
+    # Five circles with their icons and values, four lines with their arrows, the battery's charge and two values of
+    # one's own: about forty parts.
+    memory: 3000
+    example: tile_example
+    # A charge controller or a battery monitor that measures several of these fills them in one go.
+    from_device: true
+    options:
+      - { id: solar, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [solar, pv, mppt, yield_power], label: opt_solar, hint: opt_solar_hint }
+      - { id: shore, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [shore, grid, landstrom, ac_in, ac_input], label: opt_shore, hint: opt_shore_hint }
+      - { id: invert_shore, kind: toggle, default: false, label: opt_invert_shore, hint: opt_invert_shore_hint }
+      - { id: alternator, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [alternator, orion, booster, dc_dc, lichtmaschine], label: opt_alternator, hint: opt_alternator_hint }
+      - id: alternator_kind
+        kind: choice
+        default: alternator
+        label: opt_alternator_kind
+        choices:
+          - { value: alternator, label: kind_alternator }
+          - { value: booster, label: kind_booster }
+          - { value: generator, label: kind_generator }
+          - { value: other, label: kind_other }
+      - { id: battery, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [battery_power, battery, batterie], label: opt_battery, hint: opt_battery_hint }
+      - id: battery_sign
+        kind: choice
+        default: charge_positive
+        label: opt_battery_sign
+        hint: opt_battery_sign_hint
+        choices:
+          - { value: charge_positive, label: sign_charge_positive }
+          - { value: discharge_positive, label: sign_discharge_positive }
+      - { id: soc, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [battery], matches: [soc, state_of_charge, ladezustand], label: opt_soc }
+      - { id: home, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [load, consumption, verbrauch, dc_power], label: opt_home, hint: opt_home_hint }
+      - id: view
+        kind: choice
+        default: auto
+        label: opt_view
+        hint: opt_view_hint
+        choices:
+          - { value: auto, label: view_auto }
+          - { value: flow, label: view_flow }
+          - { value: list, label: view_list }
+      - { id: deadband, kind: number, min: 0, max: 200, step: 1, unit: W, default: 5, label: opt_deadband, hint: opt_deadband_hint }
+      # Two values of one's own, any sensor: the battery's voltage, today's yield, a tank. Folded until one is chosen.
+      - { id: extra1, kind: entity, group: group_extras, domains: [sensor, input_number, number], attributes: [unit_of_measurement], label: opt_extra1, hint: opt_extra_hint }
+      - { id: extra2, kind: entity, group: group_extras, domains: [sensor, input_number, number], attributes: [unit_of_measurement], label: opt_extra2, hint: opt_extra_hint }

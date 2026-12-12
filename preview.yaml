@@ -1,0 +1,64 @@
+# What tools/preview.py shows: the tile on every kind of screen (docs/PREVIEW.md). Never put a secret here.
+tiles:
+  - tile: flow
+    name: Sun charges the battery
+    sizes: [3x3, 4x3, 2x2]
+    options:
+      solar: sensor.mppt_leistung
+      battery: sensor.batterie_leistung
+      soc: sensor.batterie_ladezustand
+      shore: sensor.landstrom_leistung
+      alternator: sensor.orion_leistung
+      alternator_kind: booster
+      extra1: sensor.batterie_spannung
+      extra2: sensor.solar_ertrag_heute
+  - tile: flow
+    name: Evening on the battery
+    sizes: [3x3]
+    options:
+      solar: sensor.mppt_abend
+      battery: sensor.batterie_entladen
+      soc: sensor.batterie_halb
+      shore: sensor.landstrom_aus
+  - tile: flow
+    name: Small, as a list
+    sizes: [1x1, 2x1]
+    options:
+      solar: sensor.mppt_leistung
+      battery: sensor.batterie_leistung
+      soc: sensor.batterie_ladezustand
+
+states:
+  sensor.mppt_leistung:
+    state: "412"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: MPPT Leistung }
+  sensor.batterie_leistung:
+    state: "236"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Batterie Leistung }
+  sensor.batterie_ladezustand:
+    state: "78"
+    attributes: { unit_of_measurement: "%", device_class: battery, friendly_name: Batterie Ladezustand }
+  sensor.landstrom_leistung:
+    state: "0"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Landstrom }
+  sensor.orion_leistung:
+    state: "0.0"
+    attributes: { unit_of_measurement: kW, device_class: power, friendly_name: Orion XS }
+  sensor.batterie_spannung:
+    state: "13.38"
+    attributes: { unit_of_measurement: V, friendly_name: Batteriespannung }
+  sensor.solar_ertrag_heute:
+    state: "1.84"
+    attributes: { unit_of_measurement: kWh, friendly_name: Solar heute }
+  sensor.mppt_abend:
+    state: "6"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: MPPT Leistung }
+  sensor.batterie_entladen:
+    state: "-84"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Batterie Leistung }
+  sensor.batterie_halb:
+    state: "52"
+    attributes: { unit_of_measurement: "%", device_class: battery, friendly_name: Batterie Ladezustand }
+  sensor.landstrom_aus:
+    state: unavailable
+    attributes: { unit_of_measurement: W, friendly_name: Landstrom }
