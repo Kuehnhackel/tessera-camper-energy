@@ -3,7 +3,7 @@
 A Tessera plugin that shows the power of a camper right now, from sensors you choose yourself, without Home
 Assistant's Energy settings. The tile **Energy flow** looks like Tessera's own energy card: the camper as a circle in the
 middle, **solar** above, **shore power** and the **alternator** (or a DC-DC charger, a generator) left, the **battery**
-below, and up to four **consumers** of your own right of it (fridge, heating, boiler …), with the **rest** that none
+below, and two **consumers** of your own right of it (fridge, heating, boiler …), with the **rest** that none
 of them measures. Every circle holds its icon and value; the battery and the shore show both ways (charging and
 discharging, in and out) and the battery its state of charge. Lines with rounded corners join them. While power flows a
 line takes Home Assistant's energy colour and shows an arrow pointing the way it flows; a quiet line is grey.
@@ -19,6 +19,12 @@ shows the same as a list ("Battery charging 180 W · 78 %").
   discharging as positive; choose that under **Battery sign** if your sensor does.
 - **Consumption**: your own sensor, or, left empty, worked out from all sources together.
 - Values in W, kW or MW are all understood.
+- A **battery without a power sensor**: choose its voltage and current. The circle shows both, and the power is
+  voltage × current, counted the way the current counts (**Battery sign**).
+- A **DC-DC charger without a power sensor** (Victron Orion XS): choose its input and output voltage. The circle shows
+  both; the line shows charging while the input voltage is 13.3 V or more (the engine runs).
+- **Charger switch**: choose the charger's switch and the circle it belongs to. A tap on that circle switches it;
+  the circle is green while it is on.
 
 ## Set up
 
@@ -28,7 +34,7 @@ shows the same as a list ("Battery charging 180 W · 78 %").
    (optionally) consumption. **Fill from a device** picks the sensors of a charge controller or battery monitor in one
    go. A source you leave empty is left out.
 4. Optional: the name of the fourth source (alternator, DC-DC charger, generator), the view (automatic, flow, list),
-   the threshold under which a line counts as quiet (5 W), under **Consumers** up to four consumers with their icon
+   the threshold under which a line counts as quiet (5 W), under **Consumers** two consumers with their icon
    (and whether the rest shows), and under **Values of your own** two more values.
 5. Optional: a camper instead of a house in the middle. Add the icon `rv-truck` to the screen under Screen settings,
    Icons (screens with more than 4 MB of flash). The tile takes it by itself once the screen has it, else the house.

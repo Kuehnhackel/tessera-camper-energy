@@ -1,7 +1,7 @@
 # The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
 # every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: camper_energy
-version: 0.2.0
+version: 0.3.0
 # 0.26 for entity options with a device class and a tile that fills them from one device; 0.27 for ui::rotate (the arrows).
 api: "0.27"
 icon: solar-power
@@ -12,20 +12,24 @@ topics: [energy, travel]
 requires:
   esphome: 2026.6.2
 boards: any
-flash_kb: 12
+flash_kb: 14
+
+permissions:
+  # A tap on the charger's circle switches the charger (the switch the person chooses).
+  home_assistant_actions: [switch.toggle, input_boolean.toggle]
 
 tiles:
   # The power of a camper right now, from sensors a person chooses, drawn the way Tessera's own energy card draws a
   # house: solar above, shore power and the alternator (or a DC-DC charger, a generator) left, the battery below, the
-  # camper in the middle and up to four consumers of one's own right of it, with what no sensor measures as the rest.
+  # camper in the middle and two consumers of one's own right of it, with what no sensor measures as the rest.
   # Every circle holds its icon and value (the battery and the shore both ways), joined by lines with rounded corners
   # in Home Assistant's energy colours and an arrow the way the power flows. A small tile shows the same as a list.
   - id: flow
     name: tile_name
     icon: solar-power
     sizes: { min: 1x1, max: 9x9 }
-    # Ten circles with their icons, values and names, nine lines with their arrows and two values of one's own: about
-    # a hundred parts.
+    # Eight circles with their icons, values and names, seven lines with their arrows and two values of one's own:
+    # about eighty parts.
     memory: 6000
     example: tile_example
     # A charge controller or a battery monitor that measures several of these fills them in one go.
@@ -44,6 +48,10 @@ tiles:
           - { value: booster, label: kind_booster }
           - { value: generator, label: kind_generator }
           - { value: other, label: kind_other }
+      # A DC-DC charger that gives only its voltages (a Victron Orion XS): input (the starter battery) and output. It
+      # counts as charging while the input says the engine runs (13.3 V and more).
+      - { id: alternator_in_voltage, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [voltage], matches: [eingangsspannung, input_voltage], label: opt_alternator_in_voltage, hint: opt_alternator_in_voltage_hint }
+      - { id: alternator_out_voltage, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [voltage], matches: [ausgangsspannung, output_voltage], label: opt_alternator_out_voltage }
       - { id: battery, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [battery_power, battery, batterie], label: opt_battery, hint: opt_battery_hint }
       - id: battery_sign
         kind: choice
@@ -53,9 +61,12 @@ tiles:
         choices:
           - { value: charge_positive, label: sign_charge_positive }
           - { value: discharge_positive, label: sign_discharge_positive }
+      # A battery known by its voltage and current alone: the tile shows both and works out the power (V × A).
+      - { id: battery_voltage, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [voltage], matches: [batteriespannung, battery_voltage], label: opt_battery_voltage }
+      - { id: battery_current, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [current], matches: [batteriestrom, battery_current], label: opt_battery_current, hint: opt_battery_current_hint }
       - { id: soc, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [battery], matches: [soc, state_of_charge, ladezustand], label: opt_soc }
       - { id: home, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [load, consumption, verbrauch, dc_power], label: opt_home, hint: opt_home_hint }
-      # Up to four consumers of one's own, right of the camper; the rest is what no sensor of them measures.
+      # Two consumers of one's own, right of the camper; the rest is what no sensor of them measures.
       - { id: device1, kind: entity, group: group_devices, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], label: opt_device1, hint: opt_device_hint }
       - id: device1_icon
         kind: choice
@@ -84,35 +95,17 @@ tiles:
           - { value: lightbulb, label: icon_light }
           - { value: television, label: icon_tv }
           - { value: fan, label: icon_fan }
-      - { id: device3, kind: entity, group: group_devices, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], label: opt_device3, hint: opt_device_hint }
-      - id: device3_icon
-        kind: choice
-        group: group_devices
-        default: water-boiler
-        label: opt_device_icon
-        choices:
-          - { value: power-socket-eu, label: icon_socket }
-          - { value: fridge, label: icon_fridge }
-          - { value: radiator, label: icon_heating }
-          - { value: water-boiler, label: icon_boiler }
-          - { value: lightbulb, label: icon_light }
-          - { value: television, label: icon_tv }
-          - { value: fan, label: icon_fan }
-      - { id: device4, kind: entity, group: group_devices, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], label: opt_device4, hint: opt_device_hint }
-      - id: device4_icon
-        kind: choice
-        group: group_devices
-        default: power-socket-eu
-        label: opt_device_icon
-        choices:
-          - { value: power-socket-eu, label: icon_socket }
-          - { value: fridge, label: icon_fridge }
-          - { value: radiator, label: icon_heating }
-          - { value: water-boiler, label: icon_boiler }
-          - { value: lightbulb, label: icon_light }
-          - { value: television, label: icon_tv }
-          - { value: fan, label: icon_fan }
       - { id: show_rest, kind: toggle, group: group_devices, default: true, label: opt_show_rest, hint: opt_show_rest_hint }
+      # A switch that a tap on one circle toggles: the charger. Green while it is on.
+      - { id: charger_switch, kind: entity, domains: [switch, input_boolean], label: opt_charger_switch, hint: opt_charger_switch_hint }
+      - id: charger_node
+        kind: choice
+        default: device2
+        label: opt_charger_node
+        choices:
+          - { value: shore, label: node_shore }
+          - { value: device1, label: node_device1 }
+          - { value: device2, label: node_device2 }
       - id: view
         kind: choice
         default: auto

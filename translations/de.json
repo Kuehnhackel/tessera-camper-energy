@@ -18,7 +18,9 @@
     "export": "Abgabe",
     "idle": "ruht",
     "waiting": "Keine Werte gewählt",
-    "rest": "Rest"
+    "rest": "Rest",
+    "on": "EIN",
+    "off": "AUS"
   },
   "app": {
     "name": "Wohnmobil-Energie",
@@ -61,8 +63,6 @@
     "group_devices": "Verbraucher",
     "opt_device1": "Verbraucher 1",
     "opt_device2": "Verbraucher 2",
-    "opt_device3": "Verbraucher 3",
-    "opt_device4": "Verbraucher 4",
     "opt_device_hint": "Leistung eines Verbrauchers (W oder kW), etwa Kühlschrank, Heizung oder Wechselrichter. Er steht als Kreis rechts neben dem Wohnmobil, mit dem Namen der Entität.",
     "opt_device_icon": "Symbol",
     "icon_socket": "Steckdose",
@@ -73,6 +73,18 @@
     "icon_tv": "Fernseher",
     "icon_fan": "Lüfter",
     "opt_show_rest": "Rest zeigen",
-    "opt_show_rest_hint": "Ein Kreis für den Teil des Verbrauchs, den keiner der gewählten Verbraucher misst."
+    "opt_show_rest_hint": "Ein Kreis für den Teil des Verbrauchs, den keiner der gewählten Verbraucher misst.",
+    "opt_alternator_in_voltage": "Ladebooster: Eingangsspannung",
+    "opt_alternator_in_voltage_hint": "Für einen Ladebooster ohne Leistungswert (z. B. Orion XS): die Spannung der Starterbatterie. Ab 13,3 V läuft der Motor, und die Linie zeigt Laden.",
+    "opt_alternator_out_voltage": "Ladebooster: Ausgangsspannung",
+    "opt_battery_voltage": "Batteriespannung",
+    "opt_battery_current": "Batteriestrom",
+    "opt_battery_current_hint": "Mit Spannung und Strom zeigt der Batterie-Kreis beide Werte und rechnet die Leistung (V × A) selbst aus, wenn keine Batterie-Leistung gewählt ist.",
+    "opt_charger_switch": "Schalter Ladegerät",
+    "opt_charger_switch_hint": "Ein Tippen auf den gewählten Kreis schaltet ihn ein oder aus. Grün heißt EIN.",
+    "opt_charger_node": "Kreis des Ladegeräts",
+    "node_shore": "Landstrom",
+    "node_device1": "Verbraucher 1",
+    "node_device2": "Verbraucher 2"
   }
 }

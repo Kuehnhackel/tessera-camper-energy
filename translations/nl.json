@@ -18,7 +18,9 @@
     "export": "uit",
     "idle": "rust",
     "waiting": "Geen sensoren gekozen",
-    "rest": "Rest"
+    "rest": "Rest",
+    "on": "AAN",
+    "off": "UIT"
   },
   "app": {
     "name": "Camper-energie",
@@ -61,8 +63,6 @@
     "group_devices": "Verbruikers",
     "opt_device1": "Verbruiker 1",
     "opt_device2": "Verbruiker 2",
-    "opt_device3": "Verbruiker 3",
-    "opt_device4": "Verbruiker 4",
     "opt_device_hint": "Het vermogen van een verbruiker (W of kW), zoals de koelkast, de verwarming of de omvormer. Hij staat als cirkel rechts van de camper, met de naam van de entiteit.",
     "opt_device_icon": "Pictogram",
     "icon_socket": "Stopcontact",
@@ -73,6 +73,18 @@
     "icon_tv": "Tv",
     "icon_fan": "Ventilator",
     "opt_show_rest": "Rest tonen",
-    "opt_show_rest_hint": "Een cirkel voor het deel van het verbruik dat geen van de gekozen verbruikers meet."
+    "opt_show_rest_hint": "Een cirkel voor het deel van het verbruik dat geen van de gekozen verbruikers meet.",
+    "opt_alternator_in_voltage": "DC-DC-lader: ingangsspanning",
+    "opt_alternator_in_voltage_hint": "Voor een DC-DC-lader zonder vermogenswaarde (een Orion XS): de spanning van de startaccu. Vanaf 13,3 V draait de motor en toont de lijn laden.",
+    "opt_alternator_out_voltage": "DC-DC-lader: uitgangsspanning",
+    "opt_battery_voltage": "Accuspanning",
+    "opt_battery_current": "Accustroom",
+    "opt_battery_current_hint": "Met spanning en stroom toont de accucirkel beide en berekent het vermogen (V × A) zelf als er geen accuvermogen gekozen is.",
+    "opt_charger_switch": "Schakelaar lader",
+    "opt_charger_switch_hint": "Een tik op de gekozen cirkel zet hem aan of uit. Groen betekent aan.",
+    "opt_charger_node": "Cirkel van de lader",
+    "node_shore": "Walstroom",
+    "node_device1": "Verbruiker 1",
+    "node_device2": "Verbruiker 2"
   }
 }

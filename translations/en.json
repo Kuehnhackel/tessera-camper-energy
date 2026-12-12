@@ -18,7 +18,9 @@
     "export": "out",
     "idle": "idle",
     "waiting": "No sensors chosen",
-    "rest": "Rest"
+    "rest": "Rest",
+    "on": "ON",
+    "off": "OFF"
   },
   "app": {
     "name": "Camper energy",
@@ -61,8 +63,6 @@
     "group_devices": "Consumers",
     "opt_device1": "Consumer 1",
     "opt_device2": "Consumer 2",
-    "opt_device3": "Consumer 3",
-    "opt_device4": "Consumer 4",
     "opt_device_hint": "The power of a consumer (W or kW), such as the fridge, the heating or the inverter. It stands as a circle right of the camper, with the entity's name.",
     "opt_device_icon": "Icon",
     "icon_socket": "Socket",
@@ -73,6 +73,18 @@
     "icon_tv": "TV",
     "icon_fan": "Fan",
     "opt_show_rest": "Show the rest",
-    "opt_show_rest_hint": "A circle for the part of the consumption none of the chosen consumers measures."
+    "opt_show_rest_hint": "A circle for the part of the consumption none of the chosen consumers measures.",
+    "opt_alternator_in_voltage": "DC-DC charger: input voltage",
+    "opt_alternator_in_voltage_hint": "For a DC-DC charger without a power value (an Orion XS): the starter battery's voltage. From 13.3 V the engine runs and the line shows charging.",
+    "opt_alternator_out_voltage": "DC-DC charger: output voltage",
+    "opt_battery_voltage": "Battery voltage",
+    "opt_battery_current": "Battery current",
+    "opt_battery_current_hint": "With voltage and current the battery circle shows both and works out the power (V × A) itself when no battery power is chosen.",
+    "opt_charger_switch": "Charger switch",
+    "opt_charger_switch_hint": "A tap on the chosen circle turns it on or off. Green means on.",
+    "opt_charger_node": "Circle of the charger",
+    "node_shore": "Shore power",
+    "node_device1": "Consumer 1",
+    "node_device2": "Consumer 2"
   }
 }

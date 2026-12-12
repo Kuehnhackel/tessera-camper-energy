@@ -16,9 +16,25 @@ tiles:
       device1_icon: fridge
       device2: sensor.heizung_leistung
       device2_icon: radiator
-      device3: sensor.wechselrichter_leistung
-      device3_icon: power-socket-eu
       home: sensor.verbrauch_gesamt
+  - tile: flow
+    name: Victron with voltages, charger on
+    sizes: [4x3, 3x3]
+    options:
+      solar: sensor.mppt_pv_leistung
+      shore: sensor.ac_eingang
+      alternator_kind: booster
+      alternator_in_voltage: sensor.orion_eingang
+      alternator_out_voltage: sensor.orion_ausgang
+      battery_voltage: sensor.mppt_batteriespannung
+      battery_current: sensor.mppt_batteriestrom
+      device1: sensor.ac_verbraucher
+      device1_icon: power-socket-eu
+      device2: sensor.ladegeraet_leistung
+      device2_icon: power-socket-eu
+      charger_switch: switch.ladegeraet
+      charger_node: device2
+      extra1: sensor.mppt_ertrag_heute
   - tile: flow
     name: Evening on the battery
     sizes: [3x3]
@@ -69,6 +85,36 @@ states:
   sensor.verbrauch_gesamt:
     state: "176"
     attributes: { unit_of_measurement: W, device_class: power, friendly_name: Verbrauch }
+  sensor.mppt_pv_leistung:
+    state: "214"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Solar MPPT }
+  sensor.ac_eingang:
+    state: "312"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: AC Eingang }
+  sensor.orion_eingang:
+    state: "14.12"
+    attributes: { unit_of_measurement: V, device_class: voltage, friendly_name: Orion XS Eingangsspannung }
+  sensor.orion_ausgang:
+    state: "14.21"
+    attributes: { unit_of_measurement: V, device_class: voltage, friendly_name: Orion XS Ausgangsspannung }
+  sensor.mppt_batteriespannung:
+    state: "13.38"
+    attributes: { unit_of_measurement: V, device_class: voltage, friendly_name: Batteriespannung }
+  sensor.mppt_batteriestrom:
+    state: "15.2"
+    attributes: { unit_of_measurement: A, device_class: current, friendly_name: Batteriestrom }
+  sensor.ac_verbraucher:
+    state: "96"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: AC-Verbraucher }
+  sensor.ladegeraet_leistung:
+    state: "216"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Ladegerät }
+  switch.ladegeraet:
+    state: "on"
+    attributes: { friendly_name: Ladegerät }
+  sensor.mppt_ertrag_heute:
+    state: "0.84"
+    attributes: { unit_of_measurement: kWh, friendly_name: Heutiger Ertrag }
   sensor.mppt_abend:
     state: "6"
     attributes: { unit_of_measurement: W, device_class: power, friendly_name: MPPT Leistung }

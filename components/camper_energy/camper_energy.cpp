@@ -9,27 +9,32 @@
 namespace esphome::camper_energy {
 
 using tessera::Font;
+using tessera::Tone;
 namespace ui = tessera::ui;
 
 // The circles of the flow, drawn the way Tessera's own energy card draws a house (docs/ENERGY.md of Tessera):
 //
-//          [extras]   SOLAR      DEV 1      DEV 3
-//          SHORE                 HOME       REST / DEV 5th place
-//          ALTERNATOR BATTERY    DEV 2      DEV 4
+//          [extras]   SOLAR      DEV 1
+//          SHORE                 HOME       [DEV 2 / REST, when three consumers are drawn]
+//          ALTERNATOR BATTERY    DEV 2
 //
 // The sources join the camper from the left, solar from above and the battery from below; the consumers leave it to
-// the right. A column of its own right of the camper only when more than two consumers are drawn.
-enum Node : uint8_t { SOLAR, SHORE, ALTERNATOR, BATTERY, HOME, DEV1, DEV2, DEV3, DEV4, REST, NODES };
-static constexpr int SOURCES = 4;   // SOLAR .. BATTERY: a line each into the camper
-static constexpr int DEVICES = 4;   // DEV1 .. DEV4
-static const char *const ENTITY_KEY[NODES] = {"solar",   "shore",   "alternator", "battery", "home",
-                                              "device1", "device2", "device3",    "device4", ""};
+// the right. A column of its own right of the camper only when three consumers are drawn.
+enum Node : uint8_t { SOLAR, SHORE, ALTERNATOR, BATTERY, HOME, DEV1, DEV2, REST, NODES };
+static constexpr int SOURCES = 4;  // SOLAR .. BATTERY: a line each into the camper
+static constexpr int DEVICES = 2;  // DEV1, DEV2
+static const char *const ENTITY_KEY[NODES] = {"solar", "shore", "alternator", "battery", "home",
+                                              "device1", "device2", ""};
+
+// What a circle shows under its icon: one value; the shore or the battery both ways; the battery's voltage and
+// current; the DC-DC charger's input and output voltage.
+enum class Inner : uint8_t { SINGLE, WAYS, VOLT_AMP, VOLTS };
 
 // Icons of Tessera's fixed set (screen_manager/app/tile_icons.py).
 static constexpr uint32_t ICON_SOLAR = 0xF0A72;        // solar-power
 static constexpr uint32_t ICON_SHORE = 0xF06A5;        // power-plug
 static constexpr uint32_t ICON_CAR = 0xF010B;          // car: the alternator
-static constexpr uint32_t ICON_CAR_BATTERY = 0xF010C;  // car-battery: a DC-DC charger
+static constexpr uint32_t ICON_CAR_BATTERY = 0xF010C;  // car-battery: a DC-DC charger, and its input (the starter)
 static constexpr uint32_t ICON_FLASH = 0xF0241;        // flash: a generator
 static constexpr uint32_t ICON_BOLT = 0xF140B;         // lightning-bolt: another source
 static constexpr uint32_t ICON_HOME = 0xF02DC;         // home: the middle when the screen lacks rv-truck
@@ -53,16 +58,17 @@ struct DeviceIcon {
   uint32_t glyph;
 };
 static const DeviceIcon DEVICE_ICONS[] = {
-    {"power-socket-eu", 0xF07E7}, {"fridge", 0xF0290}, {"radiator", 0xF0438}, {"water-boiler", 0xF0F92},
+    {"power-socket-eu", 0xF07E7}, {"fridge", 0xF0290},      {"radiator", 0xF0438}, {"water-boiler", 0xF0F92},
     {"lightbulb", 0xF0335},       {"television", 0xF0502}, {"fan", 0xF0210},
 };
 
+// A DC-DC charger known by its voltages charges while its input says the engine runs.
+static constexpr float ENGINE_ON_VOLTS = 13.3f;
 static constexpr float PI_F = 3.14159265f;
 static constexpr int EXTRAS = 2;
 static constexpr int MAX_ROWS = NODES + EXTRAS;
 static constexpr int MAX_POINTS = 16;  // a line of three turns, each a quarter circle of four steps
 static constexpr int ARC_STEPS = 4;
-static constexpr int LINES_IN = 3;     // the most lines of text inside a circle (the battery: charge, in, out)
 
 static void copy(char *to, size_t room, const char *from) {
   strncpy(to, from ? from : "", room - 1);
@@ -81,8 +87,8 @@ static bool number_of(const char *text, float &out) {
   return end != buffer && std::isfinite(out);
 }
 
-// A power in watts from a state and its unit: kW and MW scaled, mW too.
-static bool watts_of(JsonObjectConst entity, float &out) {
+// A value in its base unit (W, V, A) from a state and its unit: k and M scaled up, m down.
+static bool scaled_of(JsonObjectConst entity, float &out) {
   if (entity.isNull()) return false;
   if (!number_of(entity["state"] | "", out)) return false;
   const char *unit = entity["attributes"]["unit_of_measurement"] | "";
@@ -107,7 +113,7 @@ static void shown(lv_obj_t *o, bool on) {
   else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 }
 
-// A label of one line, centred in a box of this size at this place.
+// A label of one line, centred in a box of this width at this place.
 static lv_obj_t *centred(lv_obj_t *parent, Font font, int x, int y, int w) {
   lv_obj_t *l = ui::label(parent, font, theme::INK);
   lv_obj_set_width(l, std::max(1, w));
@@ -136,7 +142,6 @@ static void build(Path &path, const Pt *corners, int n, float radius, float arro
     if (path.count < MAX_POINTS)
       path.points[path.count++] = {static_cast<lv_value_precise_t>(x), static_cast<lv_value_precise_t>(y)};
   };
-  // The longest straight part, for the arrow.
   float longest = -1;
   for (int i = 0; i + 1 < n; i++) {
     const float dx = corners[i + 1].x - corners[i].x, dy = corners[i + 1].y - corners[i].y;
@@ -175,22 +180,33 @@ static void build(Path &path, const Pt *corners, int n, float radius, float arro
   add(corners[n - 1].x, corners[n - 1].y);
 }
 
+static bool option_set(const tessera::TileContext &c, const char *key) { return (c.options[key] | "")[0] != '\0'; }
+
 class FlowTile : public tessera::Tile {
  public:
   explicit FlowTile(CamperEnergy *plugin) : plugin_(plugin) {}
 
   void create(const tessera::TileContext &c) override {
-    for (int i = 0; i < NODES; i++) chosen_[i] = i != REST && (c.options[ENTITY_KEY[i]] | "")[0] != '\0';
-    soc_chosen_ = (c.options["soc"] | "")[0] != '\0';
-    extra_chosen_[0] = (c.options["extra1"] | "")[0] != '\0';
-    extra_chosen_[1] = (c.options["extra2"] | "")[0] != '\0';
+    for (int i = 0; i < NODES; i++) entity_[i] = i != REST && option_set(c, ENTITY_KEY[i]);
+    soc_chosen_ = option_set(c, "soc");
+    battery_v_chosen_ = option_set(c, "battery_voltage");
+    battery_a_chosen_ = option_set(c, "battery_current");
+    volts_in_chosen_ = option_set(c, "alternator_in_voltage");
+    volts_out_chosen_ = option_set(c, "alternator_out_voltage");
+    extra_chosen_[0] = option_set(c, "extra1");
+    extra_chosen_[1] = option_set(c, "extra2");
+    // A circle is drawn when anything of it is chosen: the battery by its power, voltage, current or charge, the
+    // DC-DC charger by its power or its voltages.
+    for (int i = 0; i < NODES; i++) chosen_[i] = entity_[i];
+    chosen_[BATTERY] = entity_[BATTERY] || battery_v_chosen_ || battery_a_chosen_ || soc_chosen_;
+    chosen_[ALTERNATOR] = entity_[ALTERNATOR] || volts_in_chosen_ || volts_out_chosen_;
     invert_shore_ = c.options["invert_shore"] | false;
     discharge_positive_ = strcmp(c.options["battery_sign"] | "charge_positive", "discharge_positive") == 0;
     copy(source_kind_, sizeof(source_kind_), c.options["alternator_kind"] | "alternator");
     deadband_ = std::max(0.0f, c.options["deadband"] | 5.0f);
     bool any_device = false;
     for (int d = 0; d < DEVICES; d++) {
-      static const char *const ICON_KEY[DEVICES] = {"device1_icon", "device2_icon", "device3_icon", "device4_icon"};
+      static const char *const ICON_KEY[DEVICES] = {"device1_icon", "device2_icon"};
       device_icon_[d] = DEVICE_ICONS[0].glyph;
       const char *pick = c.options[ICON_KEY[d]] | "power-socket-eu";
       for (const DeviceIcon &icon : DEVICE_ICONS)
@@ -198,6 +214,11 @@ class FlowTile : public tessera::Tile {
       any_device = any_device || chosen_[DEV1 + d];
     }
     chosen_[REST] = any_device && (c.options["show_rest"] | true);
+    // The charger's switch and the circle a tap on it toggles.
+    copy(switch_entity_, sizeof(switch_entity_), c.options["charger_switch"] | "");
+    const char *node = c.options["charger_node"] | "device2";
+    switch_node_ = !strcmp(node, "shore") ? SHORE : !strcmp(node, "device1") ? DEV1 : DEV2;
+    if (!switch_entity_[0] || !chosen_[switch_node_]) switch_node_ = -1;
     const char *view = c.options["view"] | "auto";
     const char *decimal = plugin_->text("decimal");
     decimal_ = (decimal && *decimal) ? decimal[0] : '.';
@@ -214,11 +235,27 @@ class FlowTile : public tessera::Tile {
   void on_state(JsonObjectConst data) override {
     JsonObjectConst entities = data["entities"];
     for (int i = 0; i < NODES; i++) {
-      has_[i] = i != REST && chosen_[i] && watts_of(entities[ENTITY_KEY[i]], watts_[i]);
+      has_[i] = entity_[i] && scaled_of(entities[ENTITY_KEY[i]], watts_[i]);
       name_[i][0] = '\0';
-      if (i >= DEV1 && i <= DEV4 && chosen_[i]) copy(name_[i], sizeof(name_[i]), entities[ENTITY_KEY[i]]["name"] | "");
+      if ((i == DEV1 || i == DEV2) && entity_[i]) copy(name_[i], sizeof(name_[i]), entities[ENTITY_KEY[i]]["name"] | "");
     }
     has_soc_ = soc_chosen_ && number_of(entities["soc"]["state"] | "", soc_);
+    has_bv_ = battery_v_chosen_ && scaled_of(entities["battery_voltage"], battery_v_);
+    has_ba_ = battery_a_chosen_ && scaled_of(entities["battery_current"], battery_a_);
+    // A battery without a power sensor: its voltage times its current, counted the same way as its current.
+    if (!entity_[BATTERY] && has_bv_ && has_ba_) {
+      has_[BATTERY] = true;
+      watts_[BATTERY] = battery_v_ * battery_a_;
+    }
+    has_vin_ = volts_in_chosen_ && scaled_of(entities["alternator_in_voltage"], volts_in_);
+    has_vout_ = volts_out_chosen_ && scaled_of(entities["alternator_out_voltage"], volts_out_);
+    switch_on_ = false;
+    switch_known_ = false;
+    if (switch_node_ >= 0) {
+      const char *state = entities["charger_switch"]["state"] | "";
+      switch_known_ = !strcmp(state, "on") || !strcmp(state, "off");
+      switch_on_ = !strcmp(state, "on");
+    }
     static const char *const EXTRA_KEY[EXTRAS] = {"extra1", "extra2"};
     for (int i = 0; i < EXTRAS; i++) {
       extra_name_[i][0] = extra_value_[i][0] = '\0';
@@ -233,11 +270,31 @@ class FlowTile : public tessera::Tile {
 
   void on_theme() override { paint(); }
 
+  // A tap on the charger's circle (or its row of the list) toggles the charger's switch.
+  void on_tap() override {
+    if (switch_node_ < 0) return;
+    const tessera::Point p = tessera::tap_point();
+    if (p.x < 0 || p.y < 0) return;
+    bool hit = false;
+    if (flow_) {
+      const int i = switch_node_;
+      const float dx = p.x - cx_[i], dy = p.y - cy_[i];
+      const float reach = d_ / 2.0f + ui::mm(3);  // the circle and a little around it, for a finger
+      hit = dx * dx + dy * dy <= reach * reach;
+    } else if (list_line_ > 0) {
+      const int r = (p.y - list_top_) / list_line_;
+      hit = r >= 0 && r < rows_ && row_kind_[r] == switch_node_;
+    }
+    if (!hit) return;
+    const bool boolean = !strncmp(switch_entity_, "input_boolean.", 14);
+    tessera::action(boolean ? "input_boolean.toggle" : "switch.toggle", switch_entity_);
+  }
+
  protected:
   // ---- The flow ----
   // False when the tile is too small for it (and `must` is not set): then the list takes its place.
   bool layout_flow(lv_obj_t *parent, bool must) {
-    // Where the consumers go: right of the camper above and below it, then a column of their own.
+    // Where the consumers go: right of the camper above and below it, then straight right in a column of their own.
     slots_ = 0;
     for (int i = DEV1; i <= REST; i++)
       if (chosen_[i]) slot_node_[slots_++] = i;
@@ -263,7 +320,7 @@ class FlowTile : public tessera::Tile {
     const int mid = top + r + spare + r;
     const int bottom = mid + r + spare + nh + gap + r;
     const int row_y[3] = {top, mid, bottom};
-    int col_x[4];
+    int col_x[4] = {0, 0, 0, 0};
     for (int k = 0; k < columns; k++) col_x[k] = pitch * k + pitch / 2;
 
     cx_[SOLAR] = col_x[1], cy_[SOLAR] = row_y[0];
@@ -271,7 +328,7 @@ class FlowTile : public tessera::Tile {
     cx_[ALTERNATOR] = col_x[0], cy_[ALTERNATOR] = row_y[2];
     cx_[BATTERY] = col_x[1], cy_[BATTERY] = row_y[2];
     cx_[HOME] = col_x[2], cy_[HOME] = row_y[1];
-    static const int SLOT_COL[5] = {2, 2, 3, 3, 3}, SLOT_ROW[5] = {0, 2, 0, 2, 1};
+    static const int SLOT_COL[3] = {2, 2, 3}, SLOT_ROW[3] = {0, 2, 1};
     for (int s = 0; s < slots_; s++) {
       cx_[slot_node_[s]] = col_x[SLOT_COL[s]];
       cy_[slot_node_[s]] = row_y[SLOT_ROW[s]];
@@ -279,19 +336,29 @@ class FlowTile : public tessera::Tile {
     }
 
     // Fonts inside a circle: the value in BODY_LARGE where it fits, the icon in the tile's icon font where it fits.
-    const int inner_w = d - 2 * ring_ - 2 * gap;
+    const int inner = d - 2 * ring_;
+    const int inner_w = inner - 2 * gap;
     value_font_ = ui::text_width("8,88 kW", Font::BODY_LARGE) <= inner_w * 8 / 10 &&
-                          ui::line_height(Font::ICON) + 3 * ui::line_height(Font::BODY_LARGE) <= d - 2 * ring_
+                          ui::line_height(Font::ICON) + 3 * ui::line_height(Font::BODY_LARGE) <= inner
                       ? Font::BODY_LARGE
                       : Font::BODY;
     const int vh = ui::line_height(value_font_);
-    icon_font_ = ui::line_height(Font::ICON) + vh <= (d - 2 * ring_) * 8 / 10 ? Font::ICON : Font::ICON_SMALL;
+    icon_font_ = ui::line_height(Font::ICON) + vh <= inner * 8 / 10 ? Font::ICON : Font::ICON_SMALL;
     const int ih = ui::line_height(icon_font_), sh = ui::line_height(Font::ICON_SMALL);
     home_icon_ = ui::covers(ui::icon(ICON_CAMPER), icon_font_) ? ICON_CAMPER : ICON_HOME;
-    // Both ways in the battery and the shore when three lines (the battery: its charge, in, out) fit under the icon
-    // and an arrow beside a value fits across; else their one value that flows.
-    both_ways_ = std::max(sh, vh) * 3 + std::min(ih, sh) <= (d - 2 * ring_) * 9 / 10 &&
-                 sh + ui::text_width("8,88 kW", value_font_) <= inner_w;
+
+    // What each circle shows: two lines under its icon where they fit (the battery with its charge beside a small
+    // icon), else its one value.
+    const int row_h = std::max(sh, vh);
+    const bool two_fit = 3 * row_h + std::min(ih, sh) <= inner * 9 / 10 &&
+                         sh + ui::text_width("8,88 kW", value_font_) <= inner_w;
+    for (int i = 0; i < NODES; i++) inner_[i] = Inner::SINGLE;
+    if (two_fit) {
+      inner_[SHORE] = Inner::WAYS;
+      if (battery_v_chosen_ || battery_a_chosen_) inner_[BATTERY] = Inner::VOLT_AMP;
+      else inner_[BATTERY] = Inner::WAYS;
+      if (!entity_[ALTERNATOR] && (volts_in_chosen_ || volts_out_chosen_)) inner_[ALTERNATOR] = Inner::VOLTS;
+    }
 
     // The lines first, so the circles lie over their ends.
     const float o = std::max<float>(ring_ * 2 + 2, ui::px(7));  // how far apart the lines into the camper run
@@ -324,10 +391,11 @@ class FlowTile : public tessera::Tile {
           break;
         case ALTERNATOR: {
           const float between = (col_x[0] + col_x[1]) / 2.0f;
+          const float dy = std::min<float>(2 * o, r - 2);
           p[n++] = {x + edge, y};
           p[n++] = {between, y};
-          p[n++] = {between, mid_f + 2 * o};
-          p[n++] = {entry(std::min<float>(2 * o, r - 2), -1), mid_f + 2 * o};
+          p[n++] = {between, mid_f + dy};
+          p[n++] = {entry(dy, -1), mid_f + dy};
           break;
         }
         default: {  // a consumer: from the camper out to it
@@ -338,14 +406,8 @@ class FlowTile : public tessera::Tile {
           } else if (s == 1) {
             p[n++] = {static_cast<float>(cx_[HOME]), mid_f + edge};
             p[n++] = {x, y - edge};
-          } else if (s == 4) {
-            p[n++] = {entry(0, 1), mid_f};
-            p[n++] = {x - edge, y};
           } else {
-            const float between = (col_x[2] + col_x[3]) / 2.0f, dy = s == 2 ? -o : o;
-            p[n++] = {entry(dy, 1), mid_f + dy};
-            p[n++] = {between, mid_f + dy};
-            p[n++] = {between, y};
+            p[n++] = {entry(0, 1), mid_f};
             p[n++] = {x - edge, y};
           }
         }
@@ -377,16 +439,13 @@ class FlowTile : public tessera::Tile {
       lv_obj_set_style_border_width(circles_[i], ring_, 0);
       lv_obj_set_style_bg_opa(circles_[i], LV_OPA_COVER, 0);
 
-      const bool two_way = both_ways_ && (i == BATTERY || i == SHORE);
-      // The lines of text under the icon: one value; the shore in and out; the battery in and out (its charge beside
-      // its icon).
-      const int lines = two_way ? 2 : 1;
-      const int row_h = two_way ? std::max(sh, vh) : vh;
-      const int head = two_way && i == BATTERY ? std::max(sh, vh) : ih;
-      const int content = head + lines * row_h;
+      const bool two = inner_[i] != Inner::SINGLE;
+      // The battery's charge beside a small icon, as Home Assistant's energy card puts it, over its two lines.
+      const bool soc_beside = two && i == BATTERY && soc_chosen_;
+      const int head = soc_beside ? row_h : ih;
+      const int content = head + (two ? 2 * row_h : vh);
       int ty = y - content / 2;
-      if (two_way && i == BATTERY) {
-        // The battery's icon with its charge beside it, as Home Assistant's energy card puts it.
+      if (soc_beside) {
         const int sw = ui::text_width("100 %", value_font_);
         const int left = x - (sh + sw) / 2;
         icons_[i] = ui::label(parent, Font::ICON_SMALL, theme::INK);
@@ -400,16 +459,22 @@ class FlowTile : public tessera::Tile {
         lv_obj_set_height(icons_[i], ih);
       }
       ty += head;
-      if (two_way) {
-        const int vw = ui::text_width("8,88 kW", value_font_);
-        const int left = x - (sh + vw) / 2;
+      if (two) {
+        // Two lines: an arrow or a small icon before the value, except the battery's voltage and current, centred.
+        const bool marks = inner_[i] != Inner::VOLT_AMP;
+        const int vw = ui::text_width(inner_[i] == Inner::WAYS ? "8,88 kW" : "88,88 V", value_font_);
+        const int left = x - ((marks ? sh : 0) + vw) / 2;
         for (int k = 0; k < 2; k++) {
-          way_arrow_[i == BATTERY][k] = ui::label(parent, Font::ICON_SMALL, theme::INK);
-          lv_obj_set_size(way_arrow_[i == BATTERY][k], sh, sh);
-          lv_obj_set_pos(way_arrow_[i == BATTERY][k], left, ty + (row_h - sh) / 2);
-          way_value_[i == BATTERY][k] = ui::label(parent, value_font_, theme::INK);
-          lv_obj_set_width(way_value_[i == BATTERY][k], vw);
-          lv_obj_set_pos(way_value_[i == BATTERY][k], left + sh, ty + (row_h - vh) / 2);
+          if (marks) {
+            row_mark_[i][k] = ui::label(parent, Font::ICON_SMALL, theme::INK);
+            lv_obj_set_size(row_mark_[i][k], sh, sh);
+            lv_obj_set_pos(row_mark_[i][k], left, ty + (row_h - sh) / 2);
+            row_text_[i][k] = ui::label(parent, value_font_, theme::INK);
+            lv_obj_set_width(row_text_[i][k], vw);
+            lv_obj_set_pos(row_text_[i][k], left + sh, ty + (row_h - vh) / 2);
+          } else {
+            row_text_[i][k] = centred(parent, value_font_, x - r + ring_, ty + (row_h - vh) / 2, d - 2 * ring_);
+          }
           ty += row_h;
         }
       } else {
@@ -420,22 +485,21 @@ class FlowTile : public tessera::Tile {
         names_[i] = centred(parent, name_font, x - pitch / 2 + gap, ny, pitch - 2 * gap);
       }
     }
-    // Without both ways, the battery's charge under its value: in the name line, "Batterie · 78 %".
 
     // The two values of one's own in the free corner over the shore: the name over the value.
     const int corner_h = row_y[1] - r - gap;  // down to the shore's circle
-    const int corner_w = pitch - 2 * gap;  // the shore's column, clear of the solar's name
+    const int corner_w = pitch - 2 * gap;     // the shore's column, clear of the solar's name
     const int pair = nh + vh;
-    int y = 0;
+    int ey = 0;
     for (int i = 0; i < EXTRAS; i++) {
-      if (!extra_chosen_[i] || y + pair > corner_h || corner_w < ui::mm(10)) continue;
+      if (!extra_chosen_[i] || ey + pair > corner_h || corner_w < ui::mm(10)) continue;
       extra_names_[i] = ui::label(parent, name_font, theme::MUTED);
       lv_obj_set_width(extra_names_[i], corner_w);
-      lv_obj_set_pos(extra_names_[i], 0, y);
+      lv_obj_set_pos(extra_names_[i], 0, ey);
       extra_values_[i] = ui::label(parent, value_font_, theme::INK);
       lv_obj_set_width(extra_values_[i], corner_w);
-      lv_obj_set_pos(extra_values_[i], 0, y + nh);
-      y += pair + gap;
+      lv_obj_set_pos(extra_values_[i], 0, ey + nh);
+      ey += pair + gap;
     }
     return true;
   }
@@ -454,7 +518,9 @@ class FlowTile : public tessera::Tile {
     const int fit = std::max(1, height_ / std::max(1, lh));
     rows_ = std::min(rows_, fit);
     const int top = std::max(0, (height_ - rows_ * lh) / 2);
-    const int name_w = width_ * 45 / 100;
+    list_top_ = top;
+    list_line_ = lh;
+    const int name_w = width_ * 40 / 100;
     for (int r = 0; r < rows_; r++) {
       row_names_[r] = ui::label(parent, list_font_, theme::MUTED);
       lv_obj_set_width(row_names_[r], name_w);
@@ -506,7 +572,7 @@ class FlowTile : public tessera::Tile {
     if (i == REST) {
       float use;
       if (!consumption(use)) return false;
-      for (int d = DEV1; d <= DEV4; d++)
+      for (int d = DEV1; d <= DEV2; d++)
         if (has_[d]) use -= std::max(0.0f, watts_[d]);
       out = std::max(0.0f, use);
       return true;
@@ -523,9 +589,13 @@ class FlowTile : public tessera::Tile {
     return drawn(i, out);
   }
 
+  // A DC-DC charger known by its voltages alone: charging while the engine runs.
+  bool engine_charging() const { return !entity_[ALTERNATOR] && has_vin_ && volts_in_ >= ENGINE_ON_VOLTS; }
+
   // Along its line: +1 the way the line is drawn (into the camper from a source, out to a consumer), -1 the other
   // way (the battery charging, power back to the shore), 0 quiet.
   int direction(int i) const {
+    if (i == ALTERNATOR && !entity_[ALTERNATOR]) return engine_charging() ? 1 : 0;
     float v;
     if (i == HOME || !value(i, v)) return 0;
     return v > deadband_ ? 1 : v < -deadband_ ? -1 : 0;
@@ -538,6 +608,22 @@ class FlowTile : public tessera::Tile {
     if (a < 1000.0f) snprintf(text, sizeof(text), "%.0f W", a);
     else if (a < 10000.0f) snprintf(text, sizeof(text), "%.2f kW", a / 1000.0f);
     else snprintf(text, sizeof(text), "%.1f kW", a / 1000.0f);
+    return decimals(text);
+  }
+
+  // "13,38 V"; "+4,2 A" and "-1,8 A", with the sign the sensor gives.
+  std::string volts(float v) const {
+    char text[24];
+    snprintf(text, sizeof(text), "%.2f V", v);
+    return decimals(text);
+  }
+  std::string amps(float a) const {
+    char text[24];
+    snprintf(text, sizeof(text), "%+.1f A", a);
+    return decimals(text);
+  }
+
+  std::string decimals(char *text) const {
     for (char *c = text; *c; c++)
       if (*c == '.') *c = decimal_;
     return text;
@@ -550,7 +636,8 @@ class FlowTile : public tessera::Tile {
     float v;
     if (number_of(state, v)) {
       const bool whole = std::fabs(v) >= 100.0f || std::fabs(v - std::round(v)) < 0.05f;
-      snprintf(out, room, whole ? "%.0f%s%s" : "%.1f%s%s", v, *unit ? " " : "", unit);
+      const bool fine = !whole && std::fabs(v) < 100.0f && unit[0] == 'V' && unit[1] == '\0';  // a voltage: 13,38 V
+      snprintf(out, room, whole ? "%.0f%s%s" : fine ? "%.2f%s%s" : "%.1f%s%s", v, *unit ? " " : "", unit);
       for (char *c = out; *c; c++)
         if (*c == '.') *c = decimal_;
     } else if (!strcmp(state, "unavailable") || !strcmp(state, "unknown") || !*state) {
@@ -613,19 +700,40 @@ class FlowTile : public tessera::Tile {
     }
   }
 
-  // The words of a value for the list: "lädt 180 W · 78 %", "Bezug 230 W".
-  std::string row_value(int i) const {
+  // The name under a circle, with what does not fit inside it: the battery's charge, the charger's switch.
+  std::string full_name(int i) const {
+    std::string name = node_name(i);
+    if (i == BATTERY && soc_chosen_ && !soc_inner_) name += " · " + (has_soc_ ? soc_text() : std::string("–"));
+    if (i == switch_node_ && switch_known_) name += std::string(" · ") + plugin_->text(switch_on_ ? "on" : "off");
+    return name;
+  }
+
+  // The one value a circle shows when its two lines do not fit, and a row of the list.
+  std::string single(int i) const {
     float v;
-    if (!value(i, v)) return "–";
+    if (i == ALTERNATOR && !entity_[ALTERNATOR]) {
+      if (has_vin_ && has_vout_) return volts(volts_in_) + " / " + volts(volts_out_);
+      if (has_vin_) return volts(volts_in_);
+      return has_vout_ ? volts(volts_out_) : "–";
+    }
+    return value(i, v) ? power(v) : "–";
+  }
+
+  // The words of a value for the list: "lädt 180 W · 78 %", "Bezug 230 W", "13,38 V +4,2 A".
+  std::string row_value(int i) const {
     const int dir = direction(i);
-    std::string text = power(v);
+    std::string text = single(i);
     if (i == BATTERY) {
       const char *word = dir > 0 ? plugin_->text("discharging") : dir < 0 ? plugin_->text("charging") : plugin_->text("idle");
-      text = std::string(word) + " " + text;
-      if (has_soc_) text += " · " + soc_text();
+      float v;
+      text = value(i, v) ? std::string(word) + " " + text : std::string();
+      if (has_bv_) text += (text.empty() ? "" : " · ") + volts(battery_v_);
+      if (has_soc_) text += (text.empty() ? "" : " · ") + soc_text();
+      if (text.empty()) text = "–";
     } else if (i == SHORE && dir != 0) {
       text = std::string(plugin_->text(dir > 0 ? "import" : "export")) + " " + text;
     }
+    if (i == switch_node_ && switch_known_) text += std::string(" · ") + plugin_->text(switch_on_ ? "on" : "off");
     return text;
   }
 
@@ -649,34 +757,11 @@ class FlowTile : public tessera::Tile {
     for (int i = 0; i < NODES; i++) {
       if (!circles_[i]) continue;
       ui::set_text(icons_[i], ui::icon(node_icon(i)));
-      float v;
-      const bool known = value(i, v);
-      if (values_[i]) ui::set_text(values_[i], known ? power(v) : "–");
-      if (names_[i]) {
-        std::string name = node_name(i);
-        if (i == BATTERY && soc_chosen_ && !soc_inner_) name += " · " + (has_soc_ ? soc_text() : std::string("–"));
-        ui::set_text(names_[i], name);
-      }
+      if (values_[i]) ui::set_text(values_[i], single(i));
+      if (names_[i]) ui::set_text(names_[i], full_name(i));
+      show_rows(i);
     }
     if (soc_inner_) ui::set_text(soc_inner_, has_soc_ ? soc_text() : "–");
-    // Both ways: the shore's in (left arrow) and out (right arrow); the battery's in (down arrow, charging) and out
-    // (up arrow, discharging). The one that does not flow shows 0 W.
-    for (int b = 0; b < 2; b++) {
-      if (!way_value_[b][0]) continue;
-      const int i = b ? BATTERY : SHORE;
-      float v;
-      const bool known = value(i, v);
-      // [0] what comes into the camper from it, [1] what goes into it from the camper.
-      const float into_camper = known ? std::max(0.0f, v) : 0, into_it = known ? std::max(0.0f, -v) : 0;
-      const uint32_t glyph[2] = {b ? ICON_ARROW_UP : ICON_ARROW_LEFT, b ? ICON_ARROW_DOWN : ICON_ARROW_RIGHT};
-      // The battery lists charging first, as Home Assistant's card does; the shore what comes in first.
-      const int order[2] = {b ? 1 : 0, b ? 0 : 1};
-      for (int k = 0; k < 2; k++) {
-        const int which = order[k];
-        ui::set_text(way_arrow_[b][k], ui::icon(glyph[which]));
-        ui::set_text(way_value_[b][k], known ? power(which == 0 ? into_camper : into_it) : "–");
-      }
-    }
     for (int i = 0; i < NODES; i++) {
       if (!arrows_[i]) continue;
       const int dir = direction(i);
@@ -691,6 +776,39 @@ class FlowTile : public tessera::Tile {
     paint();
   }
 
+  // The two lines inside a circle.
+  void show_rows(int i) {
+    if (!row_text_[i][0]) return;
+    switch (inner_[i]) {
+      case Inner::WAYS: {
+        // The shore: what comes in (left arrow), what goes back (right arrow). The battery: charging (down arrow)
+        // first, as Home Assistant's card lists it, then discharging (up arrow). The one that does not flow is 0 W.
+        float v;
+        const bool known = value(i, v);
+        const float into_camper = known ? std::max(0.0f, v) : 0, into_it = known ? std::max(0.0f, -v) : 0;
+        const bool battery = i == BATTERY;
+        ui::set_text(row_mark_[i][0], ui::icon(battery ? ICON_ARROW_DOWN : ICON_ARROW_LEFT));
+        ui::set_text(row_text_[i][0], known ? power(battery ? into_it : into_camper) : "–");
+        ui::set_text(row_mark_[i][1], ui::icon(battery ? ICON_ARROW_UP : ICON_ARROW_RIGHT));
+        ui::set_text(row_text_[i][1], known ? power(battery ? into_camper : into_it) : "–");
+        break;
+      }
+      case Inner::VOLT_AMP:
+        ui::set_text(row_text_[i][0], has_bv_ ? volts(battery_v_) : "–");
+        ui::set_text(row_text_[i][1], has_ba_ ? amps(battery_a_) : "–");
+        break;
+      case Inner::VOLTS:
+        // The starter battery (the input), then what goes to the leisure battery (the output).
+        ui::set_text(row_mark_[i][0], ui::icon(ICON_CAR_BATTERY));
+        ui::set_text(row_text_[i][0], has_vin_ ? volts(volts_in_) : "–");
+        ui::set_text(row_mark_[i][1], ui::icon(ICON_BATTERY_CHARGING));
+        ui::set_text(row_text_[i][1], has_vout_ ? volts(volts_out_) : "–");
+        break;
+      default:
+        break;
+    }
+  }
+
   // A circle's own colour, and its line's while power flows: Home Assistant's energy colours.
   lv_color_t node_color(int i, int dir) const {
     switch (i) {
@@ -701,13 +819,12 @@ class FlowTile : public tessera::Tile {
       case HOME: return ui::color(theme::INK);
       case DEV1: return ui::color(theme::ENERGY_DEVICE_1);
       case DEV2: return ui::color(theme::ENERGY_DEVICE_2);
-      case DEV3: return ui::color(theme::ENERGY_DEVICE_3);
-      case DEV4: return ui::color(theme::ENERGY_DEVICE_4);
       default: return ui::color(theme::ENERGY_REST);
     }
   }
 
   // Colours by role, again after a change of the look. A quiet line is a soft track; a flowing one has its colour.
+  // The charger's circle is green while its switch is on and grey while it is off.
   void paint() {
     if (!flow_) {
       for (int r = 0; r < rows_; r++) {
@@ -719,23 +836,25 @@ class FlowTile : public tessera::Tile {
     const lv_color_t ground = ui::card_color();
     for (int i = 0; i < NODES; i++) {
       if (!circles_[i]) continue;
-      const lv_color_t own = node_color(i, i == BATTERY || i == SHORE ? 1 : 0);
+      lv_color_t own = node_color(i, i == BATTERY || i == SHORE ? 1 : 0);
+      if (i == switch_node_ && switch_known_)
+        own = switch_on_ ? ui::tone_color(Tone::GOOD, theme::INK) : ui::color(theme::MUTED);
       lv_obj_set_style_border_color(circles_[i], own, 0);
       lv_obj_set_style_bg_color(circles_[i], lv_color_mix(own, ground, 28), 0);
       lv_obj_set_style_text_color(icons_[i], own, 0);
       float v;
-      if (values_[i]) ui::set_color(values_[i], value(i, v) ? theme::INK : theme::MUTED);
+      if (values_[i]) ui::set_color(values_[i], value(i, v) || (i == ALTERNATOR && (has_vin_ || has_vout_)) ? theme::INK : theme::MUTED);
       if (names_[i]) ui::set_color(names_[i], theme::MUTED);
+      for (int k = 0; k < 2; k++) {
+        if (row_text_[i][k]) ui::set_color(row_text_[i][k], theme::INK);
+        if (!row_mark_[i][k]) continue;
+        // An arrow toward the battery or the shore in its colour of that way; the charger's marks in its own.
+        const bool toward_it = i == BATTERY ? k == 0 : k == 1;
+        const lv_color_t mark = i == ALTERNATOR ? node_color(i, 0) : node_color(i, toward_it ? -1 : 1);
+        lv_obj_set_style_text_color(row_mark_[i][k], mark, 0);
+      }
     }
     if (soc_inner_) ui::set_color(soc_inner_, theme::INK);
-    for (int b = 0; b < 2; b++)
-      for (int k = 0; k < 2; k++) {
-        if (!way_arrow_[b][k]) continue;
-        // The battery's rows: [0] charging (into it), [1] discharging; the shore's: [0] in, [1] out.
-        const bool toward_it = b ? k == 0 : k == 1;
-        lv_obj_set_style_text_color(way_arrow_[b][k], node_color(b ? BATTERY : SHORE, toward_it ? -1 : 1), 0);
-        ui::set_color(way_value_[b][k], theme::INK);
-      }
     for (int i = 0; i < NODES; i++) {
       if (!lines_[i]) continue;
       const int dir = direction(i);
@@ -751,31 +870,38 @@ class FlowTile : public tessera::Tile {
 
   CamperEnergy *plugin_;
   // The options.
-  bool chosen_[NODES]{}, soc_chosen_ = false, extra_chosen_[EXTRAS]{};
+  bool entity_[NODES]{};  // the node's own sensor is chosen (its power)
+  bool chosen_[NODES]{};  // the node is drawn
+  bool soc_chosen_ = false, battery_v_chosen_ = false, battery_a_chosen_ = false;
+  bool volts_in_chosen_ = false, volts_out_chosen_ = false, extra_chosen_[EXTRAS]{};
   bool invert_shore_ = false, discharge_positive_ = false;
   char source_kind_[16] = "alternator";
   uint32_t device_icon_[DEVICES]{};
+  char switch_entity_[64] = "";
+  int switch_node_ = -1;  // the circle a tap toggles the charger's switch on, -1 for none
   float deadband_ = 5.0f;
   char decimal_ = '.';
   // The values.
-  bool has_[NODES]{}, has_soc_ = false;
-  float watts_[NODES]{}, soc_ = 0;
+  bool has_[NODES]{}, has_soc_ = false, has_bv_ = false, has_ba_ = false, has_vin_ = false, has_vout_ = false;
+  float watts_[NODES]{}, soc_ = 0, battery_v_ = 0, battery_a_ = 0, volts_in_ = 0, volts_out_ = 0;
+  bool switch_on_ = false, switch_known_ = false;
   char name_[NODES][40]{};
   char extra_name_[EXTRAS][40]{}, extra_value_[EXTRAS][32]{};
   // The layout.
   int width_ = 0, height_ = 0, d_ = 0, ring_ = 2;
-  bool flow_ = true, both_ways_ = false;
+  bool flow_ = true;
   Font value_font_ = Font::BODY, icon_font_ = Font::ICON, list_font_ = Font::BODY;
   uint32_t home_icon_ = ICON_HOME;  // the camper when the screen has its icon, else the house
+  Inner inner_[NODES]{};
   int cx_[NODES]{}, cy_[NODES]{};
-  int slots_ = 0, slot_node_[5]{}, slot_of_[NODES]{};
+  int slots_ = 0, slot_node_[3]{}, slot_of_[NODES]{};
   Path paths_[NODES];
   lv_obj_t *lines_[NODES]{}, *arrows_[NODES]{};
   lv_obj_t *circles_[NODES]{}, *icons_[NODES]{}, *values_[NODES]{}, *names_[NODES]{};
   lv_obj_t *soc_inner_{};
-  lv_obj_t *way_arrow_[2][2]{}, *way_value_[2][2]{};  // [0] the shore, [1] the battery; two rows each
+  lv_obj_t *row_mark_[NODES][2]{}, *row_text_[NODES][2]{};
   lv_obj_t *extra_names_[EXTRAS]{}, *extra_values_[EXTRAS]{};
-  int rows_ = 0, row_kind_[MAX_ROWS]{};
+  int rows_ = 0, row_kind_[MAX_ROWS]{}, list_top_ = 0, list_line_ = 0;
   lv_obj_t *row_names_[MAX_ROWS]{}, *row_values_[MAX_ROWS]{};
 };
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+- A battery known by its voltage and current: its circle shows both ("13,38 V", "+15,2 A") and the tile works out its
+  power (V × A) when no battery power is chosen.
+- A DC-DC charger known by its voltages (a Victron Orion XS): its circle shows the input (the starter battery) and the
+  output voltage, and its line shows charging while the input says the engine runs (13.3 V and more).
+- A tap on the charger's circle (shore power, consumer 1 or 2) switches the charger chosen as a switch; the circle is
+  green while it is on and grey while it is off, its name says ON or OFF. In the list, a tap on its row does it.
+- Two consumers instead of four, to make room for these options (a tile has 24 at most).
+
 ## 0.2.0
 - Drawn the way Tessera's own energy card draws a house: every circle holds its icon and value, its name stands over
   or under it; solar above, shore power and the alternator left, the battery below, the camper in the middle.

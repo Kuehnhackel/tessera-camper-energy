@@ -3,7 +3,7 @@
 Ein Tessera-Plugin, das die Leistung im Wohnmobil gerade jetzt zeigt, aus Sensoren, die du selbst wählst, ohne die
 Energie-Einstellungen von Home Assistant. Die Kachel **Energiefluss** sieht aus wie die eingebaute Energie-Karte von Tessera: das
 Wohnmobil als Kreis in der Mitte, **Solar** oben, **Landstrom** und **Lichtmaschine** (oder Ladebooster, Generator)
-links, die **Batterie** unten und rechts bis zu vier eigene **Verbraucher** (Kühlschrank, Heizung, Boiler …) mit dem
+links, die **Batterie** unten und rechts zwei eigene **Verbraucher** (Kühlschrank, Heizung, Boiler …) mit dem
 **Rest**, den keiner von ihnen misst. Jeder Kreis zeigt Icon und Wert; Batterie und Landstrom zeigen beide Richtungen
 (lädt und entlädt, Bezug und Abgabe), die Batterie dazu ihren Ladestand. Linien mit abgerundeten Ecken verbinden sie.
 Fließt Strom, nimmt eine Linie die Energiefarbe von Home Assistant an und zeigt einen Pfeil in Flussrichtung; eine
@@ -20,6 +20,12 @@ Kachel zeigt dasselbe als Liste („Batterie lädt 180 W · 78 %“).
   Entladen positiv; wähle das unter **Vorzeichen der Batterie**, wenn dein Sensor es so macht.
 - **Verbrauch**: dein eigener Sensor, oder leer gelassen aus allen Quellen zusammen ausgerechnet.
 - Werte in W, kW oder MW werden alle verstanden.
+- **Batterie ohne Leistungssensor**: Wähle Batteriespannung und Batteriestrom. Der Kreis zeigt beide, die Leistung ist
+  Spannung × Strom und wird gezählt wie der Strom (**Vorzeichen der Batterie**).
+- **Ladebooster ohne Leistungssensor** (Victron Orion XS): Wähle Eingangs- und Ausgangsspannung. Der Kreis zeigt
+  beide; die Linie zeigt Laden, solange die Eingangsspannung bei 13,3 V oder mehr liegt (der Motor läuft).
+- **Schalter Ladegerät**: Wähle den Schalter des Ladegeräts und den Kreis, zu dem er gehört. Ein Tippen auf diesen
+  Kreis schaltet es; grün heißt EIN.
 
 ## Einrichten
 
@@ -31,7 +37,7 @@ Kachel zeigt dasselbe als Liste („Batterie lädt 180 W · 78 %“).
    Schritt. Eine Quelle, die du leer lässt, fällt weg.
 4. Wahlweise: die Bezeichnung der vierten Quelle (Lichtmaschine, Ladebooster, Generator), die Darstellung
    (automatisch, Energiefluss, Liste), die Schwelle, unter der eine Linie als ruhig gilt (5 W), unter **Verbraucher**
-   bis zu vier Verbraucher mit ihrem Symbol (und ob der Rest erscheint) und unter **Eigene Werte** zwei weitere Werte.
+   zwei Verbraucher mit ihrem Symbol (und ob der Rest erscheint) und unter **Eigene Werte** zwei weitere Werte.
 5. Wahlweise: ein Wohnmobil statt des Hauses in der Mitte. Nimm dazu das Icon `rv-truck` unter Bildschirm-
    Einstellungen › Icons auf (Displays mit mehr als 4 MB Flash). Die Kachel nimmt es von selbst, sobald der Bildschirm
    es hat, sonst das Haus.
