@@ -1,7 +1,7 @@
 # The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
 # every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: camper_energy
-version: 0.1.0
+version: 0.2.0
 # 0.26 for entity options with a device class and a tile that fills them from one device; 0.27 for ui::rotate (the arrows).
 api: "0.27"
 icon: solar-power
@@ -15,17 +15,18 @@ boards: any
 flash_kb: 12
 
 tiles:
-  # The power of a camper right now, from sensors a person chooses: solar, shore power, the alternator (or a DC-DC
-  # charger, a generator), the battery with its charge, and what the camper uses. The consumers sit in the middle, every
-  # source around them, joined by a line with an arrow the way the power flows. Two more values of one's own fit in
-  # the corners. A small tile shows the same as a list.
+  # The power of a camper right now, from sensors a person chooses, drawn the way Tessera's own energy card draws a
+  # house: solar above, shore power and the alternator (or a DC-DC charger, a generator) left, the battery below, the
+  # camper in the middle and up to four consumers of one's own right of it, with what no sensor measures as the rest.
+  # Every circle holds its icon and value (the battery and the shore both ways), joined by lines with rounded corners
+  # in Home Assistant's energy colours and an arrow the way the power flows. A small tile shows the same as a list.
   - id: flow
     name: tile_name
     icon: solar-power
     sizes: { min: 1x1, max: 9x9 }
-    # Five circles with their icons and values, four lines with their arrows, the battery's charge and two values of
-    # one's own: about forty parts.
-    memory: 3000
+    # Ten circles with their icons, values and names, nine lines with their arrows and two values of one's own: about
+    # a hundred parts.
+    memory: 6000
     example: tile_example
     # A charge controller or a battery monitor that measures several of these fills them in one go.
     from_device: true
@@ -54,6 +55,64 @@ tiles:
           - { value: discharge_positive, label: sign_discharge_positive }
       - { id: soc, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [battery], matches: [soc, state_of_charge, ladezustand], label: opt_soc }
       - { id: home, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [load, consumption, verbrauch, dc_power], label: opt_home, hint: opt_home_hint }
+      # Up to four consumers of one's own, right of the camper; the rest is what no sensor of them measures.
+      - { id: device1, kind: entity, group: group_devices, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], label: opt_device1, hint: opt_device_hint }
+      - id: device1_icon
+        kind: choice
+        group: group_devices
+        default: fridge
+        label: opt_device_icon
+        choices:
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: fridge, label: icon_fridge }
+          - { value: radiator, label: icon_heating }
+          - { value: water-boiler, label: icon_boiler }
+          - { value: lightbulb, label: icon_light }
+          - { value: television, label: icon_tv }
+          - { value: fan, label: icon_fan }
+      - { id: device2, kind: entity, group: group_devices, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], label: opt_device2, hint: opt_device_hint }
+      - id: device2_icon
+        kind: choice
+        group: group_devices
+        default: radiator
+        label: opt_device_icon
+        choices:
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: fridge, label: icon_fridge }
+          - { value: radiator, label: icon_heating }
+          - { value: water-boiler, label: icon_boiler }
+          - { value: lightbulb, label: icon_light }
+          - { value: television, label: icon_tv }
+          - { value: fan, label: icon_fan }
+      - { id: device3, kind: entity, group: group_devices, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], label: opt_device3, hint: opt_device_hint }
+      - id: device3_icon
+        kind: choice
+        group: group_devices
+        default: water-boiler
+        label: opt_device_icon
+        choices:
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: fridge, label: icon_fridge }
+          - { value: radiator, label: icon_heating }
+          - { value: water-boiler, label: icon_boiler }
+          - { value: lightbulb, label: icon_light }
+          - { value: television, label: icon_tv }
+          - { value: fan, label: icon_fan }
+      - { id: device4, kind: entity, group: group_devices, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], label: opt_device4, hint: opt_device_hint }
+      - id: device4_icon
+        kind: choice
+        group: group_devices
+        default: power-socket-eu
+        label: opt_device_icon
+        choices:
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: fridge, label: icon_fridge }
+          - { value: radiator, label: icon_heating }
+          - { value: water-boiler, label: icon_boiler }
+          - { value: lightbulb, label: icon_light }
+          - { value: television, label: icon_tv }
+          - { value: fan, label: icon_fan }
+      - { id: show_rest, kind: toggle, group: group_devices, default: true, label: opt_show_rest, hint: opt_show_rest_hint }
       - id: view
         kind: choice
         default: auto

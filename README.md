@@ -1,11 +1,12 @@
 # Camper energy
 
 A Tessera plugin that shows the power of a camper right now, from sensors you choose yourself, without Home
-Assistant's Energy settings. The tile **Energy flow** draws what the camper uses as a circle in the middle and every
-source around it: **solar** above, **shore power** left, the **alternator** (or a DC-DC charger, a generator) right
-and the **battery** below, with its state of charge. A line joins each source to the middle. While power flows it
-takes Home Assistant's energy colour and shows an arrow pointing the way it flows: into the camper, or out of it (the
-battery charging, power going back to the shore). A quiet line is grey.
+Assistant's Energy settings. The tile **Energy flow** looks like Tessera's own energy card: the camper as a circle in the
+middle, **solar** above, **shore power** and the **alternator** (or a DC-DC charger, a generator) left, the **battery**
+below, and up to four **consumers** of your own right of it (fridge, heating, boiler …), with the **rest** that none
+of them measures. Every circle holds its icon and value; the battery and the shore show both ways (charging and
+discharging, in and out) and the battery its state of charge. Lines with rounded corners join them. While power flows a
+line takes Home Assistant's energy colour and shows an arrow pointing the way it flows; a quiet line is grey.
 
 Two values of your own, such as the battery voltage or today's solar yield, sit in the upper corners. A small tile
 shows the same as a list ("Battery charging 180 W · 78 %").
@@ -27,7 +28,8 @@ shows the same as a list ("Battery charging 180 W · 78 %").
    (optionally) consumption. **Fill from a device** picks the sensors of a charge controller or battery monitor in one
    go. A source you leave empty is left out.
 4. Optional: the name of the fourth source (alternator, DC-DC charger, generator), the view (automatic, flow, list),
-   the threshold under which a line counts as quiet (5 W), and under **Values of your own** two more values.
+   the threshold under which a line counts as quiet (5 W), under **Consumers** up to four consumers with their icon
+   (and whether the rest shows), and under **Values of your own** two more values.
 5. Optional: a camper instead of a house in the middle. Add the icon `rv-truck` to the screen under Screen settings,
    Icons (screens with more than 4 MB of flash). The tile takes it by itself once the screen has it, else the house.
 

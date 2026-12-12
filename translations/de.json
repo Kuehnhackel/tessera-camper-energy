@@ -17,7 +17,8 @@
     "import": "Bezug",
     "export": "Abgabe",
     "idle": "ruht",
-    "waiting": "Keine Werte gewählt"
+    "waiting": "Keine Werte gewählt",
+    "rest": "Rest"
   },
   "app": {
     "name": "Wohnmobil-Energie",
@@ -56,6 +57,22 @@
     "group_extras": "Eigene Werte",
     "opt_extra1": "Eigener Wert 1",
     "opt_extra2": "Eigener Wert 2",
-    "opt_extra_hint": "Ein beliebiger Wert mit Namen, zum Beispiel Batteriespannung oder Solarertrag heute. Steht in einer Ecke des Energieflusses oder als Zeile in der Liste."
+    "opt_extra_hint": "Ein beliebiger Wert mit Namen, zum Beispiel Batteriespannung oder Solarertrag heute. Steht in einer Ecke des Energieflusses oder als Zeile in der Liste.",
+    "group_devices": "Verbraucher",
+    "opt_device1": "Verbraucher 1",
+    "opt_device2": "Verbraucher 2",
+    "opt_device3": "Verbraucher 3",
+    "opt_device4": "Verbraucher 4",
+    "opt_device_hint": "Leistung eines Verbrauchers (W oder kW), etwa Kühlschrank, Heizung oder Wechselrichter. Er steht als Kreis rechts neben dem Wohnmobil, mit dem Namen der Entität.",
+    "opt_device_icon": "Symbol",
+    "icon_socket": "Steckdose",
+    "icon_fridge": "Kühlschrank",
+    "icon_heating": "Heizung",
+    "icon_boiler": "Boiler",
+    "icon_light": "Licht",
+    "icon_tv": "Fernseher",
+    "icon_fan": "Lüfter",
+    "opt_show_rest": "Rest zeigen",
+    "opt_show_rest_hint": "Ein Kreis für den Teil des Verbrauchs, den keiner der gewählten Verbraucher misst."
   }
 }

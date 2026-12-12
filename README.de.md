@@ -1,11 +1,13 @@
 # Wohnmobil-Energie
 
 Ein Tessera-Plugin, das die Leistung im Wohnmobil gerade jetzt zeigt, aus Sensoren, die du selbst wählst, ohne die
-Energie-Einstellungen von Home Assistant. Die Kachel **Energiefluss** zeigt den Verbrauch als Kreis in der Mitte und
-jede Quelle drumherum: **Solar** oben, **Landstrom** links, die **Lichtmaschine** (oder ein Ladebooster, ein
-Generator) rechts und die **Batterie** unten mit ihrem Ladestand. Eine Linie verbindet jede Quelle mit der Mitte.
-Fließt Strom, nimmt sie die Energiefarbe von Home Assistant an und zeigt einen Pfeil in Flussrichtung: ins Wohnmobil
-hinein oder heraus (die Batterie lädt, Strom geht zum Landstrom zurück). Eine ruhige Linie ist grau.
+Energie-Einstellungen von Home Assistant. Die Kachel **Energiefluss** sieht aus wie die eingebaute Energie-Karte von Tessera: das
+Wohnmobil als Kreis in der Mitte, **Solar** oben, **Landstrom** und **Lichtmaschine** (oder Ladebooster, Generator)
+links, die **Batterie** unten und rechts bis zu vier eigene **Verbraucher** (Kühlschrank, Heizung, Boiler …) mit dem
+**Rest**, den keiner von ihnen misst. Jeder Kreis zeigt Icon und Wert; Batterie und Landstrom zeigen beide Richtungen
+(lädt und entlädt, Bezug und Abgabe), die Batterie dazu ihren Ladestand. Linien mit abgerundeten Ecken verbinden sie.
+Fließt Strom, nimmt eine Linie die Energiefarbe von Home Assistant an und zeigt einen Pfeil in Flussrichtung; eine
+ruhige Linie ist grau.
 
 Zwei eigene Werte, etwa die Batteriespannung oder der Solarertrag heute, stehen in den oberen Ecken. Eine kleine
 Kachel zeigt dasselbe als Liste („Batterie lädt 180 W · 78 %“).
@@ -28,8 +30,8 @@ Kachel zeigt dasselbe als Liste („Batterie lädt 180 W · 78 %“).
    Verbrauch. **Von einem Gerät füllen** übernimmt die Sensoren eines Ladereglers oder Batteriewächters in einem
    Schritt. Eine Quelle, die du leer lässt, fällt weg.
 4. Wahlweise: die Bezeichnung der vierten Quelle (Lichtmaschine, Ladebooster, Generator), die Darstellung
-   (automatisch, Energiefluss, Liste), die Schwelle, unter der eine Linie als ruhig gilt (5 W), und unter **Eigene
-   Werte** zwei weitere Werte.
+   (automatisch, Energiefluss, Liste), die Schwelle, unter der eine Linie als ruhig gilt (5 W), unter **Verbraucher**
+   bis zu vier Verbraucher mit ihrem Symbol (und ob der Rest erscheint) und unter **Eigene Werte** zwei weitere Werte.
 5. Wahlweise: ein Wohnmobil statt des Hauses in der Mitte. Nimm dazu das Icon `rv-truck` unter Bildschirm-
    Einstellungen › Icons auf (Displays mit mehr als 4 MB Flash). Die Kachel nimmt es von selbst, sobald der Bildschirm
    es hat, sonst das Haus.

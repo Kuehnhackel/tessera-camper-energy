@@ -12,6 +12,13 @@ tiles:
       alternator_kind: booster
       extra1: sensor.batterie_spannung
       extra2: sensor.solar_ertrag_heute
+      device1: sensor.kuehlschrank_leistung
+      device1_icon: fridge
+      device2: sensor.heizung_leistung
+      device2_icon: radiator
+      device3: sensor.wechselrichter_leistung
+      device3_icon: power-socket-eu
+      home: sensor.verbrauch_gesamt
   - tile: flow
     name: Evening on the battery
     sizes: [3x3]
@@ -50,6 +57,18 @@ states:
   sensor.solar_ertrag_heute:
     state: "1.84"
     attributes: { unit_of_measurement: kWh, friendly_name: Solar heute }
+  sensor.kuehlschrank_leistung:
+    state: "48"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Kühlschrank }
+  sensor.heizung_leistung:
+    state: "22"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Truma Heizung }
+  sensor.wechselrichter_leistung:
+    state: "65"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Wechselrichter }
+  sensor.verbrauch_gesamt:
+    state: "176"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Verbrauch }
   sensor.mppt_abend:
     state: "6"
     attributes: { unit_of_measurement: W, device_class: power, friendly_name: MPPT Leistung }

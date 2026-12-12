@@ -17,7 +17,8 @@
     "import": "in",
     "export": "uit",
     "idle": "rust",
-    "waiting": "Geen sensoren gekozen"
+    "waiting": "Geen sensoren gekozen",
+    "rest": "Rest"
   },
   "app": {
     "name": "Camper-energie",
@@ -56,6 +57,22 @@
     "group_extras": "Eigen waarden",
     "opt_extra1": "Eigen waarde 1",
     "opt_extra2": "Eigen waarde 2",
-    "opt_extra_hint": "Een willekeurige waarde met haar naam, zoals de accuspanning of de zonne-opbrengst van vandaag. In een hoek van de stroom of als regel van de lijst."
+    "opt_extra_hint": "Een willekeurige waarde met haar naam, zoals de accuspanning of de zonne-opbrengst van vandaag. In een hoek van de stroom of als regel van de lijst.",
+    "group_devices": "Verbruikers",
+    "opt_device1": "Verbruiker 1",
+    "opt_device2": "Verbruiker 2",
+    "opt_device3": "Verbruiker 3",
+    "opt_device4": "Verbruiker 4",
+    "opt_device_hint": "Het vermogen van een verbruiker (W of kW), zoals de koelkast, de verwarming of de omvormer. Hij staat als cirkel rechts van de camper, met de naam van de entiteit.",
+    "opt_device_icon": "Pictogram",
+    "icon_socket": "Stopcontact",
+    "icon_fridge": "Koelkast",
+    "icon_heating": "Verwarming",
+    "icon_boiler": "Boiler",
+    "icon_light": "Licht",
+    "icon_tv": "Tv",
+    "icon_fan": "Ventilator",
+    "opt_show_rest": "Rest tonen",
+    "opt_show_rest_hint": "Een cirkel voor het deel van het verbruik dat geen van de gekozen verbruikers meet."
   }
 }

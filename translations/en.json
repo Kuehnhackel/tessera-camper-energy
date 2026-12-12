@@ -17,7 +17,8 @@
     "import": "in",
     "export": "out",
     "idle": "idle",
-    "waiting": "No sensors chosen"
+    "waiting": "No sensors chosen",
+    "rest": "Rest"
   },
   "app": {
     "name": "Camper energy",
@@ -56,6 +57,22 @@
     "group_extras": "Values of your own",
     "opt_extra1": "Own value 1",
     "opt_extra2": "Own value 2",
-    "opt_extra_hint": "Any value with its name, such as the battery voltage or today's solar yield. Shown in a corner of the flow, or as a row of the list."
+    "opt_extra_hint": "Any value with its name, such as the battery voltage or today's solar yield. Shown in a corner of the flow, or as a row of the list.",
+    "group_devices": "Consumers",
+    "opt_device1": "Consumer 1",
+    "opt_device2": "Consumer 2",
+    "opt_device3": "Consumer 3",
+    "opt_device4": "Consumer 4",
+    "opt_device_hint": "The power of a consumer (W or kW), such as the fridge, the heating or the inverter. It stands as a circle right of the camper, with the entity's name.",
+    "opt_device_icon": "Icon",
+    "icon_socket": "Socket",
+    "icon_fridge": "Fridge",
+    "icon_heating": "Heating",
+    "icon_boiler": "Boiler",
+    "icon_light": "Light",
+    "icon_tv": "TV",
+    "icon_fan": "Fan",
+    "opt_show_rest": "Show the rest",
+    "opt_show_rest_hint": "A circle for the part of the consumption none of the chosen consumers measures."
   }
 }
