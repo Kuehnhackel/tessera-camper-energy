@@ -24,6 +24,9 @@ Kachel zeigt dasselbe als Liste („Batterie lädt 180 W · 78 %“).
   Spannung × Strom und wird gezählt wie der Strom (**Vorzeichen der Batterie**).
 - **Ladebooster ohne Leistungssensor** (Victron Orion XS): Wähle Eingangs- und Ausgangsspannung. Der Kreis zeigt
   beide; die Linie zeigt Laden, solange die Eingangsspannung bei 13,3 V oder mehr liegt (der Motor läuft).
+- **Powerstation**: Wähle ihre AC-Ausgangsleistung. Sie tritt an die Stelle des Landstroms: Liefert sie mehr als
+  5 W, zeigt der linke Kreis die Powerstation (mit eigenem Symbol und eigener Farbe), sonst den Landstrom. Unter 5 W
+  gilt eine Linie als ruhig.
 - **Schalter Ladegerät**: Wähle den Schalter des Ladegeräts und den Kreis, zu dem er gehört. Ein Tippen auf diesen
   Kreis schaltet es; grün heißt EIN.
 
@@ -36,7 +39,7 @@ Kachel zeigt dasselbe als Liste („Batterie lädt 180 W · 78 %“).
    Verbrauch. **Von einem Gerät füllen** übernimmt die Sensoren eines Ladereglers oder Batteriewächters in einem
    Schritt. Eine Quelle, die du leer lässt, fällt weg.
 4. Wahlweise: die Bezeichnung der vierten Quelle (Lichtmaschine, Ladebooster, Generator), die Darstellung
-   (automatisch, Energiefluss, Liste), die Schwelle, unter der eine Linie als ruhig gilt (5 W), unter **Verbraucher**
+   (automatisch, Energiefluss, Liste), eine **Powerstation** anstelle des Landstroms, unter **Verbraucher**
    zwei Verbraucher mit ihrem Symbol (und ob der Rest erscheint) und unter **Eigene Werte** zwei weitere Werte.
 5. Wahlweise: ein Wohnmobil statt des Hauses in der Mitte. Nimm dazu das Icon `rv-truck` unter Bildschirm-
    Einstellungen › Icons auf (Displays mit mehr als 4 MB Flash). Die Kachel nimmt es von selbst, sobald der Bildschirm

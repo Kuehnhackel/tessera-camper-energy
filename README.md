@@ -23,6 +23,8 @@ shows the same as a list ("Battery charging 180 W · 78 %").
   voltage × current, counted the way the current counts (**Battery sign**).
 - A **DC-DC charger without a power sensor** (Victron Orion XS): choose its input and output voltage. The circle shows
   both; the line shows charging while the input voltage is 13.3 V or more (the engine runs).
+- **Power station**: choose its AC output power. It takes the shore's place: while it delivers more than 5 W the
+  left circle shows the power station (its own icon and colour), else shore power. Below 5 W a line counts as quiet.
 - **Charger switch**: choose the charger's switch and the circle it belongs to. A tap on that circle switches it;
   the circle is green while it is on.
 
@@ -34,7 +36,7 @@ shows the same as a list ("Battery charging 180 W · 78 %").
    (optionally) consumption. **Fill from a device** picks the sensors of a charge controller or battery monitor in one
    go. A source you leave empty is left out.
 4. Optional: the name of the fourth source (alternator, DC-DC charger, generator), the view (automatic, flow, list),
-   the threshold under which a line counts as quiet (5 W), under **Consumers** two consumers with their icon
+   a **power station** in the shore's place, under **Consumers** two consumers with their icon
    (and whether the rest shows), and under **Values of your own** two more values.
 5. Optional: a camper instead of a house in the middle. Add the icon `rv-truck` to the screen under Screen settings,
    Icons (screens with more than 4 MB of flash). The tile takes it by itself once the screen has it, else the house.

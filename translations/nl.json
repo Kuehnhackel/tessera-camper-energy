@@ -20,7 +20,8 @@
     "waiting": "Geen sensoren gekozen",
     "rest": "Rest",
     "on": "AAN",
-    "off": "UIT"
+    "off": "UIT",
+    "powerstation": "Powerstation"
   },
   "app": {
     "name": "Camper-energie",
@@ -54,8 +55,6 @@
     "view_auto": "Automatisch",
     "view_flow": "Energiestroom",
     "view_list": "Lijst",
-    "opt_deadband": "Drempel",
-    "opt_deadband_hint": "Onder dit vermogen telt een lijn als rustig: grijs en zonder pijl.",
     "group_extras": "Eigen waarden",
     "opt_extra1": "Eigen waarde 1",
     "opt_extra2": "Eigen waarde 2",
@@ -85,6 +84,8 @@
     "opt_charger_node": "Cirkel van de lader",
     "node_shore": "Walstroom",
     "node_device1": "Verbruiker 1",
-    "node_device2": "Verbruiker 2"
+    "node_device2": "Verbruiker 2",
+    "opt_powerstation": "Powerstation",
+    "opt_powerstation_hint": "Het vermogen dat een powerstation aan de camper levert (AC-uitgang). Het neemt de plaats van walstroom in: levert het meer dan 5 W, dan toont de linker cirkel het powerstation, anders walstroom."
   }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- A power station in the shore's place: its own sensor (its AC output). While it delivers more than 5 W the circle on
+  the left shows it, with its own icon (home-battery) and colour, else shore power; both count into the camper.
+- The threshold is a fixed 5 W now, to make room for the power station (a tile has 24 options at most).
+
 ## 0.3.0
 - A battery known by its voltage and current: its circle shows both ("13,38 V", "+15,2 A") and the tile works out its
   power (V × A) when no battery power is chosen.

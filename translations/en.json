@@ -20,7 +20,8 @@
     "waiting": "No sensors chosen",
     "rest": "Rest",
     "on": "ON",
-    "off": "OFF"
+    "off": "OFF",
+    "powerstation": "Power station"
   },
   "app": {
     "name": "Camper energy",
@@ -54,8 +55,6 @@
     "view_auto": "Automatic",
     "view_flow": "Energy flow",
     "view_list": "List",
-    "opt_deadband": "Threshold",
-    "opt_deadband_hint": "Below this power a line counts as quiet: grey and without an arrow.",
     "group_extras": "Values of your own",
     "opt_extra1": "Own value 1",
     "opt_extra2": "Own value 2",
@@ -85,6 +84,8 @@
     "opt_charger_node": "Circle of the charger",
     "node_shore": "Shore power",
     "node_device1": "Consumer 1",
-    "node_device2": "Consumer 2"
+    "node_device2": "Consumer 2",
+    "opt_powerstation": "Power station",
+    "opt_powerstation_hint": "The power a power station delivers into the camper (its AC output). It takes the shore's place: while it delivers more than 5 W the left circle shows the power station, else shore power."
   }
 }

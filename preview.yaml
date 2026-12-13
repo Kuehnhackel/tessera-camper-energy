@@ -44,6 +44,15 @@ tiles:
       soc: sensor.batterie_halb
       shore: sensor.landstrom_aus
   - tile: flow
+    name: Power station instead of shore
+    sizes: [3x3]
+    options:
+      solar: sensor.mppt_abend
+      shore: sensor.landstrom_aus
+      powerstation: sensor.powerstation_ac_out
+      battery_voltage: sensor.mppt_batteriespannung
+      battery_current: sensor.mppt_batteriestrom
+  - tile: flow
     name: Small, as a list
     sizes: [1x1, 2x1]
     options:
@@ -127,3 +136,6 @@ states:
   sensor.landstrom_aus:
     state: unavailable
     attributes: { unit_of_measurement: W, friendly_name: Landstrom }
+  sensor.powerstation_ac_out:
+    state: "184"
+    attributes: { unit_of_measurement: W, device_class: power, friendly_name: Powerstation AC-Ausgang }

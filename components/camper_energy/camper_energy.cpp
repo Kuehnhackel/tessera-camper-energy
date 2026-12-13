@@ -33,6 +33,7 @@ enum class Inner : uint8_t { SINGLE, WAYS, VOLT_AMP, VOLTS };
 // Icons of Tessera's fixed set (screen_manager/app/tile_icons.py).
 static constexpr uint32_t ICON_SOLAR = 0xF0A72;        // solar-power
 static constexpr uint32_t ICON_SHORE = 0xF06A5;        // power-plug
+static constexpr uint32_t ICON_POWERSTATION = 0xF1901; // home-battery: a power station in the shore's place
 static constexpr uint32_t ICON_CAR = 0xF010B;          // car: the alternator
 static constexpr uint32_t ICON_CAR_BATTERY = 0xF010C;  // car-battery: a DC-DC charger, and its input (the starter)
 static constexpr uint32_t ICON_FLASH = 0xF0241;        // flash: a generator
@@ -64,6 +65,8 @@ static const DeviceIcon DEVICE_ICONS[] = {
 
 // A DC-DC charger known by its voltages charges while its input says the engine runs.
 static constexpr float ENGINE_ON_VOLTS = 13.3f;
+// Under this power a line counts as quiet (grey, no arrow), and a power station as not delivering.
+static constexpr float DEADBAND = 5.0f;
 static constexpr float PI_F = 3.14159265f;
 static constexpr int EXTRAS = 2;
 static constexpr int MAX_ROWS = NODES + EXTRAS;
@@ -193,6 +196,7 @@ class FlowTile : public tessera::Tile {
     battery_a_chosen_ = option_set(c, "battery_current");
     volts_in_chosen_ = option_set(c, "alternator_in_voltage");
     volts_out_chosen_ = option_set(c, "alternator_out_voltage");
+    ps_chosen_ = option_set(c, "powerstation");
     extra_chosen_[0] = option_set(c, "extra1");
     extra_chosen_[1] = option_set(c, "extra2");
     // A circle is drawn when anything of it is chosen: the battery by its power, voltage, current or charge, the
@@ -200,10 +204,10 @@ class FlowTile : public tessera::Tile {
     for (int i = 0; i < NODES; i++) chosen_[i] = entity_[i];
     chosen_[BATTERY] = entity_[BATTERY] || battery_v_chosen_ || battery_a_chosen_ || soc_chosen_;
     chosen_[ALTERNATOR] = entity_[ALTERNATOR] || volts_in_chosen_ || volts_out_chosen_;
+    chosen_[SHORE] = entity_[SHORE] || ps_chosen_;
     invert_shore_ = c.options["invert_shore"] | false;
     discharge_positive_ = strcmp(c.options["battery_sign"] | "charge_positive", "discharge_positive") == 0;
     copy(source_kind_, sizeof(source_kind_), c.options["alternator_kind"] | "alternator");
-    deadband_ = std::max(0.0f, c.options["deadband"] | 5.0f);
     bool any_device = false;
     for (int d = 0; d < DEVICES; d++) {
       static const char *const ICON_KEY[DEVICES] = {"device1_icon", "device2_icon"};
@@ -247,6 +251,7 @@ class FlowTile : public tessera::Tile {
       has_[BATTERY] = true;
       watts_[BATTERY] = battery_v_ * battery_a_;
     }
+    has_ps_ = ps_chosen_ && scaled_of(entities["powerstation"], ps_w_);
     has_vin_ = volts_in_chosen_ && scaled_of(entities["alternator_in_voltage"], volts_in_);
     has_vout_ = volts_out_chosen_ && scaled_of(entities["alternator_out_voltage"], volts_out_);
     switch_on_ = false;
@@ -536,6 +541,13 @@ class FlowTile : public tessera::Tile {
   // The power each source puts into the camper, in watts: positive into it, negative out of it (the battery charging,
   // power going back to the shore).
   bool inflow(int i, float &out) const {
+    if (i == SHORE) {
+      // Shore power and a power station in its place: together what comes in from the left.
+      if (!has_[SHORE] && !has_ps_) return false;
+      out = (has_[SHORE] ? (invert_shore_ ? -watts_[SHORE] : watts_[SHORE]) : 0.0f) +
+            (has_ps_ ? std::max(0.0f, ps_w_) : 0.0f);
+      return true;
+    }
     if (!has_[i]) return false;
     const float w = watts_[i];
     switch (i) {
@@ -589,6 +601,9 @@ class FlowTile : public tessera::Tile {
     return drawn(i, out);
   }
 
+  // The circle on the left is the power station while it delivers, or when no shore power is chosen.
+  bool powerstation_shown() const { return ps_chosen_ && (!entity_[SHORE] || (has_ps_ && ps_w_ > DEADBAND)); }
+
   // A DC-DC charger known by its voltages alone: charging while the engine runs.
   bool engine_charging() const { return !entity_[ALTERNATOR] && has_vin_ && volts_in_ >= ENGINE_ON_VOLTS; }
 
@@ -598,7 +613,7 @@ class FlowTile : public tessera::Tile {
     if (i == ALTERNATOR && !entity_[ALTERNATOR]) return engine_charging() ? 1 : 0;
     float v;
     if (i == HOME || !value(i, v)) return 0;
-    return v > deadband_ ? 1 : v < -deadband_ ? -1 : 0;
+    return v > DEADBAND ? 1 : v < -DEADBAND ? -1 : 0;
   }
 
   // "345 W", "1,23 kW", "12,5 kW", in the screen's own decimal sign.
@@ -673,7 +688,7 @@ class FlowTile : public tessera::Tile {
   uint32_t node_icon(int i) const {
     switch (i) {
       case SOLAR: return ICON_SOLAR;
-      case SHORE: return ICON_SHORE;
+      case SHORE: return powerstation_shown() ? ICON_POWERSTATION : ICON_SHORE;
       case ALTERNATOR: return source_icon();
       case BATTERY: return battery_icon();
       case HOME: return home_icon_;
@@ -691,7 +706,7 @@ class FlowTile : public tessera::Tile {
   const char *node_name(int i) const {
     switch (i) {
       case SOLAR: return plugin_->text("solar");
-      case SHORE: return plugin_->text("shore");
+      case SHORE: return plugin_->text(powerstation_shown() ? "powerstation" : "shore");
       case ALTERNATOR: return source_word();
       case BATTERY: return plugin_->text("battery");
       case HOME: return plugin_->text("home");
@@ -813,7 +828,9 @@ class FlowTile : public tessera::Tile {
   lv_color_t node_color(int i, int dir) const {
     switch (i) {
       case SOLAR: return ui::color(theme::ENERGY_SOLAR);
-      case SHORE: return ui::color(dir < 0 ? theme::ENERGY_RETURN : theme::ENERGY_GRID);
+      case SHORE:
+        if (powerstation_shown()) return ui::color(theme::CHART_4);
+        return ui::color(dir < 0 ? theme::ENERGY_RETURN : theme::ENERGY_GRID);
       case ALTERNATOR: return ui::color(theme::CHART_3);
       case BATTERY: return ui::color(dir < 0 ? theme::ENERGY_BATTERY_IN : theme::ENERGY_BATTERY_OUT);
       case HOME: return ui::color(theme::INK);
@@ -873,16 +890,17 @@ class FlowTile : public tessera::Tile {
   bool entity_[NODES]{};  // the node's own sensor is chosen (its power)
   bool chosen_[NODES]{};  // the node is drawn
   bool soc_chosen_ = false, battery_v_chosen_ = false, battery_a_chosen_ = false;
-  bool volts_in_chosen_ = false, volts_out_chosen_ = false, extra_chosen_[EXTRAS]{};
+  bool volts_in_chosen_ = false, volts_out_chosen_ = false, ps_chosen_ = false, extra_chosen_[EXTRAS]{};
   bool invert_shore_ = false, discharge_positive_ = false;
   char source_kind_[16] = "alternator";
   uint32_t device_icon_[DEVICES]{};
   char switch_entity_[64] = "";
   int switch_node_ = -1;  // the circle a tap toggles the charger's switch on, -1 for none
-  float deadband_ = 5.0f;
   char decimal_ = '.';
   // The values.
   bool has_[NODES]{}, has_soc_ = false, has_bv_ = false, has_ba_ = false, has_vin_ = false, has_vout_ = false;
+  bool has_ps_ = false;
+  float ps_w_ = 0;  // what the power station delivers, in W
   float watts_[NODES]{}, soc_ = 0, battery_v_ = 0, battery_a_ = 0, volts_in_ = 0, volts_out_ = 0;
   bool switch_on_ = false, switch_known_ = false;
   char name_[NODES][40]{};
