@@ -25,7 +25,8 @@ Kachel zeigt dasselbe als Liste („Batterie lädt 180 W · 78 %“).
 - **Ladebooster ohne Leistungssensor** (Victron Orion XS): Wähle Eingangs- und Ausgangsspannung. Der Kreis zeigt
   beide; die Linie zeigt Laden, solange die Eingangsspannung bei 13,3 V oder mehr liegt (der Motor läuft).
 - **Powerstation**: Wähle den Schalter ihres AC-Ausgangs (EcoFlow „AC ports“): Bei EIN zeigt der linke Kreis die
-  Powerstation, die Leistung misst weiter der Landstrom-Sensor (AC-Eingang des Wohnmobils). Oder wähle ihre
+  Powerstation, die Leistung misst weiter der Landstrom-Sensor (AC-Eingang des Wohnmobils). Ein Tippen auf den
+  Kreis schaltet sie. Oder wähle ihre
   AC-Ausgangsleistung. Sie tritt an die Stelle des Landstroms: Liefert sie mehr als
   5 W, zeigt der linke Kreis die Powerstation (mit eigenem Symbol und eigener Farbe), sonst den Landstrom. Unter 5 W
   gilt eine Linie als ruhig.

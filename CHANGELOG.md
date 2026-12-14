@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+- A tap on the circle on the left switches the power station when it is chosen as a switch; its name says ON while
+  it is on. Together with the charger's switch the tile has two switches.
+
 ## 0.5.0
 - The power station can be a switch too (its AC output, EcoFlow's "AC ports"): while it is on, the circle on the left
   is the power station, and the shore's sensor (the camper's AC input) gives the power that comes in.

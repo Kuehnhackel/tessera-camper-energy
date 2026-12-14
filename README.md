@@ -24,7 +24,7 @@ shows the same as a list ("Battery charging 180 W · 78 %").
 - A **DC-DC charger without a power sensor** (Victron Orion XS): choose its input and output voltage. The circle shows
   both; the line shows charging while the input voltage is 13.3 V or more (the engine runs).
 - **Power station**: choose its AC output switch (EcoFlow's "AC ports"): while it is on, the left circle shows the
-  power station and the shore sensor (the camper's AC input) gives its power. Or choose its AC output power. It takes the shore's place: while it delivers more than 5 W the
+  power station and the shore sensor (the camper's AC input) gives its power. A tap on that circle switches it. Or choose its AC output power. It takes the shore's place: while it delivers more than 5 W the
   left circle shows the power station (its own icon and colour), else shore power. Below 5 W a line counts as quiet.
 - **Charger switch**: choose the charger's switch and the circle it belongs to. A tap on that circle switches it;
   the circle is green while it is on.

@@ -1,7 +1,7 @@
 # The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
 # every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: camper_energy
-version: 0.5.0
+version: 0.6.0
 # 0.26 for entity options with a device class and a tile that fills them from one device; 0.27 for ui::rotate (the arrows).
 api: "0.27"
 icon: solar-power
@@ -15,7 +15,7 @@ boards: any
 flash_kb: 14
 
 permissions:
-  # A tap on the charger's circle switches the charger (the switch the person chooses).
+  # A tap on the charger's circle switches the charger, a tap on the power station's circle the power station.
   home_assistant_actions: [switch.toggle, input_boolean.toggle]
 
 tiles:

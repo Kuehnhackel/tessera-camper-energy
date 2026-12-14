@@ -200,6 +200,8 @@ class FlowTile : public tessera::Tile {
     // A switch (the power station's AC output, e.g. EcoFlow's "AC ports") tells by on or off whether it feeds the
     // camper; then the shore's sensor measures what comes in. A sensor gives the power station's own watts.
     ps_switch_ = ps_chosen_ && strncmp(c.options["powerstation"] | "", "sensor.", 7) != 0;
+    copy(ps_entity_, sizeof(ps_entity_), c.options["powerstation"] | "");
+    ps_toggle_ = !strncmp(ps_entity_, "switch.", 7) || !strncmp(ps_entity_, "input_boolean.", 14);
     extra_chosen_[0] = option_set(c, "extra1");
     extra_chosen_[1] = option_set(c, "extra2");
     // A circle is drawn when anything of it is chosen: the battery by its power, voltage, current or charge, the
@@ -226,6 +228,7 @@ class FlowTile : public tessera::Tile {
     const char *node = c.options["charger_node"] | "device2";
     switch_node_ = !strcmp(node, "shore") ? SHORE : !strcmp(node, "device1") ? DEV1 : DEV2;
     if (!switch_entity_[0] || !chosen_[switch_node_]) switch_node_ = -1;
+    if (switch_node_ == SHORE && ps_toggle_) switch_node_ = -1;  // the circle on the left is the power station's
     const char *view = c.options["view"] | "auto";
     const char *decimal = plugin_->text("decimal");
     decimal_ = (decimal && *decimal) ? decimal[0] : '.';
@@ -280,23 +283,33 @@ class FlowTile : public tessera::Tile {
   void on_theme() override { paint(); }
 
   // A tap on the charger's circle (or its row of the list) toggles the charger's switch.
+  // A tap on the circle on the left switches the power station when it is chosen as a switch.
   void on_tap() override {
-    if (switch_node_ < 0) return;
     const tessera::Point p = tessera::tap_point();
     if (p.x < 0 || p.y < 0) return;
-    bool hit = false;
-    if (flow_) {
-      const int i = switch_node_;
-      const float dx = p.x - cx_[i], dy = p.y - cy_[i];
-      const float reach = d_ / 2.0f + ui::mm(3);  // the circle and a little around it, for a finger
-      hit = dx * dx + dy * dy <= reach * reach;
-    } else if (list_line_ > 0) {
-      const int r = (p.y - list_top_) / list_line_;
-      hit = r >= 0 && r < rows_ && row_kind_[r] == switch_node_;
+    if (ps_toggle_ && hit(SHORE, p)) {
+      toggle(ps_entity_);
+      return;
     }
-    if (!hit) return;
-    const bool boolean = !strncmp(switch_entity_, "input_boolean.", 14);
-    tessera::action(boolean ? "input_boolean.toggle" : "switch.toggle", switch_entity_);
+    if (switch_node_ >= 0 && hit(switch_node_, p)) toggle(switch_entity_);
+  }
+
+  // A tap on this circle (and a little around it, for a finger), or on its row of the list.
+  bool hit(int i, const tessera::Point &p) const {
+    if (flow_) {
+      if (!circles_[i]) return false;
+      const float dx = p.x - cx_[i], dy = p.y - cy_[i];
+      const float reach = d_ / 2.0f + ui::mm(3);
+      return dx * dx + dy * dy <= reach * reach;
+    }
+    if (list_line_ <= 0) return false;
+    const int r = (p.y - list_top_) / list_line_;
+    return p.y >= list_top_ && r < rows_ && row_kind_[r] == i;
+  }
+
+  static void toggle(const char *entity) {
+    const bool boolean = !strncmp(entity, "input_boolean.", 14);
+    tessera::action(boolean ? "input_boolean.toggle" : "switch.toggle", entity);
   }
 
  protected:
@@ -727,6 +740,7 @@ class FlowTile : public tessera::Tile {
     std::string name = node_name(i);
     if (i == BATTERY && soc_chosen_ && !soc_inner_) name += " · " + (has_soc_ ? soc_text() : std::string("–"));
     if (i == switch_node_ && switch_known_) name += std::string(" · ") + plugin_->text(switch_on_ ? "on" : "off");
+    if (i == SHORE && ps_switch_ && ps_on_) name += std::string(" · ") + plugin_->text("on");
     return name;
   }
 
@@ -906,7 +920,8 @@ class FlowTile : public tessera::Tile {
   char decimal_ = '.';
   // The values.
   bool has_[NODES]{}, has_soc_ = false, has_bv_ = false, has_ba_ = false, has_vin_ = false, has_vout_ = false;
-  bool has_ps_ = false, ps_switch_ = false, ps_on_ = false;
+  bool has_ps_ = false, ps_switch_ = false, ps_on_ = false, ps_toggle_ = false;
+  char ps_entity_[64] = "";
   float ps_w_ = 0;  // what the power station delivers, in W
   float watts_[NODES]{}, soc_ = 0, battery_v_ = 0, battery_a_ = 0, volts_in_ = 0, volts_out_ = 0;
   bool switch_on_ = false, switch_known_ = false;

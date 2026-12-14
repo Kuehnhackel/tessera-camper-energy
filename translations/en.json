@@ -86,6 +86,6 @@
     "node_device1": "Consumer 1",
     "node_device2": "Consumer 2",
     "opt_powerstation": "Power station",
-    "opt_powerstation_hint": "How the tile tells that a power station feeds the camper instead of shore power. A switch (e.g. EcoFlow \"AC ports\", switch.…_ac_ports): while it is on the left circle shows the power station, its power still from the shore sensor. Or a power sensor of its AC output: above 5 W the circle shows the power station."
+    "opt_powerstation_hint": "How the tile tells that a power station feeds the camper instead of shore power. A switch (e.g. EcoFlow \"AC ports\", switch.…_ac_ports): while it is on the left circle shows the power station, its power still from the shore sensor; a tap on the circle switches it. Or a power sensor of its AC output: above 5 W the circle shows the power station."
   }
 }
