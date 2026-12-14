@@ -1,7 +1,7 @@
 # The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
 # every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: camper_energy
-version: 0.4.0
+version: 0.5.0
 # 0.26 for entity options with a device class and a tile that fills them from one device; 0.27 for ui::rotate (the arrows).
 api: "0.27"
 icon: solar-power
@@ -38,7 +38,7 @@ tiles:
       - { id: solar, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [solar, pv, mppt, yield_power], label: opt_solar, hint: opt_solar_hint }
       - { id: shore, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [shore, grid, landstrom, ac_in, ac_input], label: opt_shore, hint: opt_shore_hint }
       # A power station that takes the shore's place: the circle on the left shows it while it delivers.
-      - { id: powerstation, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [powerstation, power_station, ecoflow, bluetti, ac_out, ac_output], label: opt_powerstation, hint: opt_powerstation_hint }
+      - { id: powerstation, kind: entity, domains: [switch, input_boolean, binary_sensor, sensor], matches: [ac_ports, ac_port, ac_out, ac_output, powerstation, power_station, ecoflow, bluetti], label: opt_powerstation, hint: opt_powerstation_hint }
       - { id: invert_shore, kind: toggle, default: false, label: opt_invert_shore, hint: opt_invert_shore_hint }
       - { id: alternator, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power], matches: [alternator, orion, booster, dc_dc, lichtmaschine], label: opt_alternator, hint: opt_alternator_hint }
       - id: alternator_kind

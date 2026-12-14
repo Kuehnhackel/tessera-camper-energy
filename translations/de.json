@@ -86,6 +86,6 @@
     "node_device1": "Verbraucher 1",
     "node_device2": "Verbraucher 2",
     "opt_powerstation": "Powerstation",
-    "opt_powerstation_hint": "Leistung, die eine Powerstation ins Wohnmobil abgibt (AC-Ausgang). Sie tritt an die Stelle des Landstroms: Liefert sie mehr als 5 W, zeigt der linke Kreis die Powerstation, sonst den Landstrom."
+    "opt_powerstation_hint": "Woran die Kachel erkennt, dass eine Powerstation statt Landstrom einspeist. Ein Schalter (z. B. EcoFlow „AC Ausgang“, switch.…_ac_ports): bei EIN zeigt der linke Kreis die Powerstation, die Leistung kommt weiter vom Landstrom-Sensor. Oder ein Leistungssensor ihres AC-Ausgangs: über 5 W zeigt der Kreis die Powerstation."
   }
 }

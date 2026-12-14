@@ -86,6 +86,6 @@
     "node_device1": "Verbruiker 1",
     "node_device2": "Verbruiker 2",
     "opt_powerstation": "Powerstation",
-    "opt_powerstation_hint": "Het vermogen dat een powerstation aan de camper levert (AC-uitgang). Het neemt de plaats van walstroom in: levert het meer dan 5 W, dan toont de linker cirkel het powerstation, anders walstroom."
+    "opt_powerstation_hint": "Waaraan de tegel herkent dat een powerstation in plaats van walstroom levert. Een schakelaar (bijv. EcoFlow \"AC ports\", switch.…_ac_ports): bij AAN toont de linker cirkel het powerstation, het vermogen komt van de walstroomsensor. Of een vermogenssensor van de AC-uitgang: boven 5 W toont de cirkel het powerstation."
   }
 }

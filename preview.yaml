@@ -23,6 +23,7 @@ tiles:
     options:
       solar: sensor.mppt_pv_leistung
       shore: sensor.ac_eingang
+      powerstation: switch.ef_ac_ports
       alternator_kind: booster
       alternator_in_voltage: sensor.orion_eingang
       alternator_out_voltage: sensor.orion_ausgang
@@ -139,3 +140,6 @@ states:
   sensor.powerstation_ac_out:
     state: "184"
     attributes: { unit_of_measurement: W, device_class: power, friendly_name: Powerstation AC-Ausgang }
+  switch.ef_ac_ports:
+    state: "on"
+    attributes: { friendly_name: AC Ausgang }

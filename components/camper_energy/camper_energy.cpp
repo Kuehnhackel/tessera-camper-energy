@@ -197,6 +197,9 @@ class FlowTile : public tessera::Tile {
     volts_in_chosen_ = option_set(c, "alternator_in_voltage");
     volts_out_chosen_ = option_set(c, "alternator_out_voltage");
     ps_chosen_ = option_set(c, "powerstation");
+    // A switch (the power station's AC output, e.g. EcoFlow's "AC ports") tells by on or off whether it feeds the
+    // camper; then the shore's sensor measures what comes in. A sensor gives the power station's own watts.
+    ps_switch_ = ps_chosen_ && strncmp(c.options["powerstation"] | "", "sensor.", 7) != 0;
     extra_chosen_[0] = option_set(c, "extra1");
     extra_chosen_[1] = option_set(c, "extra2");
     // A circle is drawn when anything of it is chosen: the battery by its power, voltage, current or charge, the
@@ -251,7 +254,8 @@ class FlowTile : public tessera::Tile {
       has_[BATTERY] = true;
       watts_[BATTERY] = battery_v_ * battery_a_;
     }
-    has_ps_ = ps_chosen_ && scaled_of(entities["powerstation"], ps_w_);
+    has_ps_ = ps_chosen_ && !ps_switch_ && scaled_of(entities["powerstation"], ps_w_);
+    ps_on_ = ps_switch_ && !strcmp(entities["powerstation"]["state"] | "", "on");
     has_vin_ = volts_in_chosen_ && scaled_of(entities["alternator_in_voltage"], volts_in_);
     has_vout_ = volts_out_chosen_ && scaled_of(entities["alternator_out_voltage"], volts_out_);
     switch_on_ = false;
@@ -602,7 +606,10 @@ class FlowTile : public tessera::Tile {
   }
 
   // The circle on the left is the power station while it delivers, or when no shore power is chosen.
-  bool powerstation_shown() const { return ps_chosen_ && (!entity_[SHORE] || (has_ps_ && ps_w_ > DEADBAND)); }
+  bool powerstation_shown() const {
+    if (ps_switch_) return ps_on_;
+    return ps_chosen_ && (!entity_[SHORE] || (has_ps_ && ps_w_ > DEADBAND));
+  }
 
   // A DC-DC charger known by its voltages alone: charging while the engine runs.
   bool engine_charging() const { return !entity_[ALTERNATOR] && has_vin_ && volts_in_ >= ENGINE_ON_VOLTS; }
@@ -899,7 +906,7 @@ class FlowTile : public tessera::Tile {
   char decimal_ = '.';
   // The values.
   bool has_[NODES]{}, has_soc_ = false, has_bv_ = false, has_ba_ = false, has_vin_ = false, has_vout_ = false;
-  bool has_ps_ = false;
+  bool has_ps_ = false, ps_switch_ = false, ps_on_ = false;
   float ps_w_ = 0;  // what the power station delivers, in W
   float watts_[NODES]{}, soc_ = 0, battery_v_ = 0, battery_a_ = 0, volts_in_ = 0, volts_out_ = 0;
   bool switch_on_ = false, switch_known_ = false;
